@@ -25,17 +25,27 @@ const STATUS_LABELS = {
 };
 
 const PILL_CLASS =
-  "inline-flex items-center gap-1.5 h-8 px-3 sm:px-3.5 rounded-full text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors cursor-pointer max-w-full whitespace-nowrap";
+  "inline-flex items-center gap-1.5 h-8 px-3 sm:px-3.5 rounded-full text-xs font-medium border transition-colors cursor-pointer max-w-full whitespace-nowrap";
+
+const INACTIVE_PILL_CLASS =
+  "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300";
+const ACTIVE_PILL_CLASS =
+  "border-blue-200 bg-blue-50 text-blue-800 hover:border-blue-300 hover:bg-blue-100";
+
+const getPillClass = (isActive = false) =>
+  `${PILL_CLASS} ${isActive ? ACTIVE_PILL_CLASS : INACTIVE_PILL_CLASS}`;
 
 export default function LeaveReportFilters({
   reportType,
   setReportType,
   scope,
   setScope,
+  defaultScope = "team",
   isAdmin,
   departments = [],
   selectedDepartments = [],
   setSelectedDepartments,
+  defaultDepartments = [],
   eligibleEmployees = [],
   selectedEmployeeId,
   setSelectedEmployeeId,
@@ -85,13 +95,22 @@ export default function LeaveReportFilters({
     return found?.name || "Leave Type";
   }, [selectedLeaveTypeId, leaveTypes]);
 
+  const selectedDepartmentsMatchDefault =
+    selectedDepartments.length === defaultDepartments.length &&
+    defaultDepartments.every((id) =>
+      selectedDepartments.some((selectedId) => String(selectedId) === String(id)),
+    );
+  const isScopeFilterActive =
+    scope !== defaultScope || (scope === "department" && !selectedDepartmentsMatchDefault);
+  const isDateFilterActive = datePreset !== "YEAR" || Boolean(customStartDate || customEndDate);
+
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
         {/* Report Type Pill */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button type="button" className={PILL_CLASS}>
+            <button type="button" className={getPillClass()}>
               <FileText className="w-3.5 h-3.5 text-slate-500" />
               <span>{reportType === "summary" ? "Balances & Utilization" : "Leave Planning"}</span>
               <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
@@ -120,10 +139,13 @@ export default function LeaveReportFilters({
         {/* Scope Pill */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button type="button" className={PILL_CLASS}>
-              <Users className="w-3.5 h-3.5 text-slate-500" />
+            <button
+              type="button"
+              className={getPillClass(isScopeFilterActive)}
+            >
+              <Users className={`w-3.5 h-3.5 ${isScopeFilterActive ? "text-blue-700" : "text-slate-500"}`} />
               <span>{scopeLabel}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              <ChevronDown className={`w-3.5 h-3.5 ${isScopeFilterActive ? "text-blue-700" : "text-slate-400"}`} />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-48">
@@ -144,10 +166,13 @@ export default function LeaveReportFilters({
         {/* Date Range Pill */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button type="button" className={PILL_CLASS}>
-              <Calendar className="w-3.5 h-3.5 text-slate-500" />
+            <button
+              type="button"
+              className={getPillClass(isDateFilterActive)}
+            >
+              <Calendar className={`w-3.5 h-3.5 ${isDateFilterActive ? "text-blue-700" : "text-slate-500"}`} />
               <span>{dateLabel}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              <ChevronDown className={`w-3.5 h-3.5 ${isDateFilterActive ? "text-blue-700" : "text-slate-400"}`} />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-44">
@@ -169,10 +194,13 @@ export default function LeaveReportFilters({
         {/* Leave Type Pill */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button type="button" className={PILL_CLASS}>
-              <Tag className="w-3.5 h-3.5 text-slate-500" />
+            <button
+              type="button"
+              className={getPillClass(selectedLeaveTypeId !== "all")}
+            >
+              <Tag className={`w-3.5 h-3.5 ${selectedLeaveTypeId !== "all" ? "text-blue-700" : "text-slate-500"}`} />
               <span>{leaveTypeLabel}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              <ChevronDown className={`w-3.5 h-3.5 ${selectedLeaveTypeId !== "all" ? "text-blue-700" : "text-slate-400"}`} />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-48 max-h-64 overflow-y-auto">
@@ -193,10 +221,13 @@ export default function LeaveReportFilters({
         {/* Status Pill */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button type="button" className={PILL_CLASS}>
-              <CheckCircle2 className="w-3.5 h-3.5 text-slate-500" />
+            <button
+              type="button"
+              className={getPillClass(statusFilter !== "ALL")}
+            >
+              <CheckCircle2 className={`w-3.5 h-3.5 ${statusFilter !== "ALL" ? "text-blue-700" : "text-slate-500"}`} />
               <span>{STATUS_LABELS[statusFilter] || "All Statuses"}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              <ChevronDown className={`w-3.5 h-3.5 ${statusFilter !== "ALL" ? "text-blue-700" : "text-slate-400"}`} />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-40">

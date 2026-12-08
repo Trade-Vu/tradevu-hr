@@ -146,7 +146,7 @@ export default function CompanyLibrary() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight font-heading flex items-center gap-2.5">
-              <span>Company Library & Resources</span>
+              <span>Library & Resources</span>
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 max-w-3xl">
               Access official guidelines, policy handbooks, standard form templates, and resources approved for your role and department.
@@ -215,7 +215,7 @@ export default function CompanyLibrary() {
         </div>
       ) : isError ? (
         <div className="p-8 text-center bg-white rounded-xl border border-rose-200 text-xs text-rose-600">
-          Failed to load company library. Please try refreshing the page.
+          Failed to load Library. Please try refreshing the page.
         </div>
       ) : folders.length === 0 ? (
         /* Empty State: No folders matching permissions */

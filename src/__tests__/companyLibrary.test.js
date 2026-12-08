@@ -9,7 +9,7 @@ import {
   MAX_ASSET_SIZE_BYTES,
 } from '../lib/fileFormatUtils.js';
 
-describe('Company Library Permission Resolver (checkEmployeeFolderAccess)', () => {
+describe('Library Permission Resolver (checkEmployeeFolderAccess)', () => {
   it('allows access to public folders for any employee or unassigned user', () => {
     const publicFolder = {
       id: 'f1',

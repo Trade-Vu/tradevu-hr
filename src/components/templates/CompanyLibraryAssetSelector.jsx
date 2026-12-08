@@ -36,7 +36,7 @@ export default function CompanyLibraryAssetSelector({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
 
-  // Fetch all company library folders with their assets
+  // Fetch all Library folders with their assets
   const { data: folders = [], isLoading } = useQuery({
     queryKey: queryKeys.companyLibrary.folders(''),
     queryFn: () => companyLibraryApi.getFolders(''),
@@ -69,7 +69,7 @@ export default function CompanyLibraryAssetSelector({
       <div className="flex items-center justify-between">
         <Label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
           <Paperclip className="w-3.5 h-3.5 text-indigo-600" />
-          <span>Attach Company Library Asset / Document Template</span>
+          <span>Attach Library Asset / Document Template</span>
         </Label>
         <span className="text-[11px] text-slate-500">
           Provides blank template for employee to download & complete
@@ -126,7 +126,7 @@ export default function CompanyLibraryAssetSelector({
                 className="h-9 px-3.5 text-xs font-semibold bg-white border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg shadow-2xs gap-2 cursor-pointer"
               >
                 <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
-                <span>Select from Company Library</span>
+                <span>Select from Library</span>
                 <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-1" />
               </Button>
             </PopoverTrigger>
@@ -150,14 +150,14 @@ export default function CompanyLibraryAssetSelector({
               <div className="max-h-64 overflow-y-auto p-2 space-y-3">
                 {isLoading ? (
                   <div className="p-4 text-center text-slate-400 text-xs">
-                    Loading company library assets...
+                    Loading Library assets...
                   </div>
                 ) : filteredFolders.length === 0 ? (
                   <div className="p-6 text-center space-y-1 text-slate-500">
                     <p className="font-semibold text-xs text-slate-700">No assets found</p>
                     <p className="text-[11px] text-slate-400">
                       {totalAvailableAssets === 0
-                        ? 'Your Company Library is currently empty. Upload files in Settings > Company Library.'
+                        ? 'Your Library is currently empty. Upload files in Settings > Library.'
                         : 'No assets matched your search filter.'}
                     </p>
                   </div>

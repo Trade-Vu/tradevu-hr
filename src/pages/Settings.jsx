@@ -16,7 +16,7 @@ import { PAGE_ROUTES } from "@/constants/pageRoutes";
 
 const SETTINGS_SECTIONS = [
   {
-    title: "Company Library",
+    title: "Library",
     description: "Manage folders, upload company templates/policies, and configure attribute-based access rules.",
     url: PAGE_ROUTES.SETTINGS_COMPANY_LIBRARY,
     icon: FolderArchive,

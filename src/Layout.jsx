@@ -103,7 +103,7 @@ const employeeNavigation = [
     icon: FileText,
     isParent: true,
     children: [
-      { title: "Company Library", url: PAGE_ROUTES.COMPANY_LIBRARY, icon: FolderArchive },
+      { title: "Library", url: PAGE_ROUTES.COMPANY_LIBRARY, icon: FolderArchive },
       { title: "Leave Management", url: PAGE_ROUTES.LEAVE_MANAGEMENT, icon: Plane },
       { title: "My Loans", url: PAGE_ROUTES.LOANS, icon: DollarSign },
       { title: "Expense Claims", url: PAGE_ROUTES.EXPENSES, icon: Receipt },
@@ -293,7 +293,7 @@ function LayoutInner({ children }) {
         isParent: true,
         children: [
           { title: "General Settings", url: PAGE_ROUTES.SETTINGS, icon: Settings },
-          { title: "Company Library", url: PAGE_ROUTES.SETTINGS_COMPANY_LIBRARY, icon: FolderArchive },
+          { title: "Library", url: PAGE_ROUTES.SETTINGS_COMPANY_LIBRARY, icon: FolderArchive },
           { title: "Approval Workflows", url: PAGE_ROUTES.SETTINGS_APPROVAL_WORKFLOWS, icon: CheckCircle },
           { title: "Work Shifts", url: PAGE_ROUTES.SETTINGS_SHIFTS, icon: Clock },
           { title: "Departments", url: PAGE_ROUTES.SETTINGS_DEPARTMENTS, icon: Users },

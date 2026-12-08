@@ -105,7 +105,7 @@ export function calculateLeaveMetrics(reportType, rows = []) {
       stat1: totalEntitled.toFixed(1),
       stat2Label: "Approved Days Taken",
       stat2: totalTaken.toFixed(1),
-      stat3Label: "Total Available Balance",
+      stat3Label: "Available Balance",
       stat3: totalAvailable.toFixed(1),
     };
   }

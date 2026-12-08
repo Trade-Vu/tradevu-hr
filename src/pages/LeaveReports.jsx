@@ -13,7 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Download, FileSpreadsheet, FileText, ChevronDown, RefreshCw, Loader2 } from "lucide-react";
+import { Download, FileSpreadsheet, FileText, ChevronDown, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import LeaveReportFilters from "@/components/Leave/reports/LeaveReportFilters";
@@ -34,7 +34,7 @@ export default function LeaveReports() {
 
   // Filter States
   const [reportType, setReportType] = useState("summary"); // "summary" | "planning"
-  const [scope, setScope] = useState("team"); // "team" | "department" | "individual"
+  const [scope, setScope] = useState(isManager ? "department" : "team"); // "team" | "department" | "individual"
   const [selectedDepartments, setSelectedDepartments] = useState([]);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
   const [selectedLeaveTypeId, setSelectedLeaveTypeId] = useState("all");
@@ -50,6 +50,35 @@ export default function LeaveReports() {
   const { data: departments = [] } = useDepartments();
   const { data: rawLeaveTypes = [] } = useLeaveTypes();
   const { data: eligibleEmployees = [] } = useLeaveEligibleEmployees();
+  const managerDepartmentId =
+    typeof user?.employeeId?.departmentId === "object"
+      ? user.employeeId.departmentId._id || user.employeeId.departmentId.id
+      : user?.employeeId?.departmentId;
+  const defaultDepartments =
+    isManager && managerDepartmentId ? [String(managerDepartmentId)] : [];
+  const selectedDepartmentsMatchDefault =
+    selectedDepartments.length === defaultDepartments.length &&
+    defaultDepartments.every((id) =>
+      selectedDepartments.some((selectedId) => String(selectedId) === String(id)),
+    );
+  const hasActiveFilters =
+    scope !== (isManager ? "department" : "team") ||
+    (scope === "department" && !selectedDepartmentsMatchDefault) ||
+    datePreset !== "YEAR" ||
+    Boolean(customStartDate || customEndDate) ||
+    selectedLeaveTypeId !== "all" ||
+    statusFilter !== "ALL";
+
+  const resetFilters = () => {
+    setScope(isManager ? "department" : "team");
+    setSelectedDepartments(defaultDepartments);
+    setSelectedEmployeeId("");
+    setDatePreset("YEAR");
+    setCustomStartDate("");
+    setCustomEndDate("");
+    setSelectedLeaveTypeId("all");
+    setStatusFilter("ALL");
+  };
 
   // Filter active leave policies
   const leaveTypes = useMemo(() => {
@@ -58,14 +87,12 @@ export default function LeaveReports() {
 
   // Constrain default department scope for managers
   useEffect(() => {
-    if (isManager && user?.employeeId?.departmentId && selectedDepartments.length === 0) {
-      const deptId =
-        typeof user.employeeId.departmentId === "object"
-          ? user.employeeId.departmentId._id || user.employeeId.departmentId.id
-          : user.employeeId.departmentId;
-      if (deptId) setSelectedDepartments([String(deptId)]);
+    if (!isManager) return;
+    if (scope === "team") setScope("department");
+    if (managerDepartmentId && selectedDepartments.length === 0) {
+      setSelectedDepartments([String(managerDepartmentId)]);
     }
-  }, [isManager, user]);
+  }, [isManager, managerDepartmentId, scope, selectedDepartments.length]);
 
   // Compute resolved date range
   const resolvedDateRange = useMemo(() => {
@@ -105,7 +132,6 @@ export default function LeaveReports() {
   const {
     data: previewResponse,
     isLoading: loadingPreview,
-    refetch: refetchPreview,
   } = useQuery({
     queryKey: ["leave-export-preview", exportParams],
     queryFn: async () => {
@@ -199,10 +225,12 @@ export default function LeaveReports() {
             setReportType={setReportType}
             scope={scope}
             setScope={setScope}
+            defaultScope={isManager ? "department" : "team"}
             isAdmin={isAdmin}
             departments={departments}
             selectedDepartments={selectedDepartments}
             setSelectedDepartments={setSelectedDepartments}
+            defaultDepartments={defaultDepartments}
             eligibleEmployees={eligibleEmployees}
             selectedEmployeeId={selectedEmployeeId}
             setSelectedEmployeeId={setSelectedEmployeeId}
@@ -225,16 +253,17 @@ export default function LeaveReports() {
 
         {/* Action Controls */}
         <div className="flex items-center gap-2.5 w-full sm:w-auto shrink-0">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refetchPreview()}
-            disabled={loadingPreview || isExporting}
-            className="h-9 px-3.5 text-xs gap-1.5 shrink-0"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loadingPreview ? "animate-spin" : ""}`} />
-            <span>Refresh</span>
-          </Button>
+          {hasActiveFilters && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={resetFilters}
+              disabled={isExporting}
+              className="h-9 px-3.5 text-xs gap-1.5 shrink-0"
+            >
+              <span>Reset filters</span>
+            </Button>
+          )}
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

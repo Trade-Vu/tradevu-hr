@@ -247,7 +247,7 @@ export default function EmployeeSelfService() {
           ) : (
             <div className="space-y-6">
               {/* Dossier Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/70 shadow-xs">
+              <div className="flex flex-col justify-between gap-4 p-4 bg-white border shadow-xs sm:flex-row sm:items-center sm:p-5 rounded-2xl border-slate-200/70">
                 <div>
                   <button
                     onClick={() => handleTabChange("overview")}
@@ -256,7 +256,7 @@ export default function EmployeeSelfService() {
                     <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
                     <span>Back to Overview Dashboard</span>
                   </button>
-                  <h2 className="text-xl sm:text-2xl font-bold font-heading text-slate-900 tracking-tight">
+                  <h2 className="text-xl font-bold tracking-tight sm:text-2xl font-heading text-slate-900">
                     My Profile & Records
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
@@ -289,7 +289,7 @@ export default function EmployeeSelfService() {
                     type="button"
                     size="sm"
                     onClick={() => handleTabChange("assets")}
-                    className="h-8 px-3 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg cursor-pointer self-start sm:self-auto"
+                    className="self-start h-8 px-3 text-xs font-semibold text-white rounded-lg cursor-pointer bg-slate-900 hover:bg-slate-800 sm:self-auto"
                   >
                     Review & Confirm
                   </Button>
@@ -381,20 +381,6 @@ export default function EmployeeSelfService() {
   );
 }
 function LoadingState() {
-  const pendingAssetsCount = (service.assets || []).filter((a) => {
-    const isDisputed =
-      a.confirmation_status === "disputed" ||
-      a.confirmationStatus === "disputed" ||
-      a.is_disputed ||
-      a.isDisputed;
-    const isConfirmed =
-      a.confirmed_by_employee ||
-      a.confirmedByEmployee ||
-      a.confirmation_status === "confirmed" ||
-      a.confirmationStatus === "confirmed";
-    return !isConfirmed && !isDisputed;
-  }).length;
-
   return (
     <div className="flex items-center justify-center min-h-screen">
       <div className="text-center">
@@ -405,20 +391,6 @@ function LoadingState() {
   );
 }
 function EmptyProfile({ onBack }) {
-  const pendingAssetsCount = (service.assets || []).filter((a) => {
-    const isDisputed =
-      a.confirmation_status === "disputed" ||
-      a.confirmationStatus === "disputed" ||
-      a.is_disputed ||
-      a.isDisputed;
-    const isConfirmed =
-      a.confirmed_by_employee ||
-      a.confirmedByEmployee ||
-      a.confirmation_status === "confirmed" ||
-      a.confirmationStatus === "confirmed";
-    return !isConfirmed && !isDisputed;
-  }).length;
-
   return (
     <div className="flex items-center justify-center min-h-screen p-4 bg-slate-50/50">
       <div className="w-full max-w-md p-8 text-center bg-white border shadow-sm rounded-xl border-slate-200">

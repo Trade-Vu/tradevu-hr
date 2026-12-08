@@ -178,7 +178,7 @@ export default function OnboardingTab({
       const updatedSubmissions = [submissionRecord, ...existingSubmissions];
       const shouldComplete = task.completionRule !== COMPLETION_RULES.REQUIRES_HR_REVIEW;
 
-      // Sync submission with Company Library backend endpoint
+      // Sync submission with Library backend endpoint
       try {
         await companyLibraryApi.submitTaskAsset(task.id, {
           submissionFileUrl: res.secure_url,
@@ -187,7 +187,7 @@ export default function OnboardingTab({
           submissionFileSize: file.size,
         });
       } catch (backendErr) {
-        console.warn('Backend company library submitTaskAsset sync:', backendErr);
+        console.warn('Backend Library submitTaskAsset sync:', backendErr);
       }
 
       onToggleTask({
@@ -626,7 +626,7 @@ export default function OnboardingTab({
                                     </span>
                                     {task.companyAsset && (
                                       <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200 shrink-0">
-                                        Company Library
+                                        Library
                                       </span>
                                     )}
                                     {task.isUploadRequired && (
