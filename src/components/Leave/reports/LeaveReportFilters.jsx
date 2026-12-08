@@ -1,8 +1,31 @@
-import React from "react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Filter } from "lucide-react";
-import LeaveReportScopeSelector from "./LeaveReportScopeSelector";
-import LeaveReportSecondaryFilters from "./LeaveReportSecondaryFilters";
+import React, { useState, useMemo } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ChevronDown, Calendar, Users, FileText, Tag, CheckCircle2 } from "lucide-react";
+
+import DateRangeFilterModal from "./modals/DateRangeFilterModal";
+import DepartmentFilterModal from "./modals/DepartmentFilterModal";
+import EmployeeFilterModal from "./modals/EmployeeFilterModal";
+
+const DATE_PRESET_LABELS = {
+  YEAR: "This Year",
+  QUARTER: "This Quarter",
+  MONTH: "This Month",
+  CUSTOM: "Custom Range",
+};
+
+const STATUS_LABELS = {
+  ALL: "All Statuses",
+  APPROVED: "Approved",
+  PENDING: "Pending",
+};
+
+const PILL_CLASS =
+  "inline-flex items-center gap-1.5 h-8 px-3 sm:px-3.5 rounded-full text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors cursor-pointer max-w-full whitespace-nowrap";
 
 export default function LeaveReportFilters({
   reportType,
@@ -16,8 +39,6 @@ export default function LeaveReportFilters({
   eligibleEmployees = [],
   selectedEmployeeId,
   setSelectedEmployeeId,
-  includeItemized,
-  setIncludeItemized,
   datePreset,
   setDatePreset,
   customStartDate,
@@ -31,84 +52,206 @@ export default function LeaveReportFilters({
   setStatusFilter,
   onModeChange,
 }) {
-  return (
-    <Card className="border-slate-200 shadow-sm rounded-xl overflow-hidden">
-      <CardHeader className="bg-slate-50/70 border-b border-slate-100 py-3.5 px-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Filter className="w-4 h-4 text-slate-600" />
-            <CardTitle className="text-sm font-semibold text-slate-800">
-              Export Scope & Filters
-            </CardTitle>
-          </div>
+  const [dateModalOpen, setDateModalOpen] = useState(false);
+  const [deptModalOpen, setDeptModalOpen] = useState(false);
+  const [empModalOpen, setEmpModalOpen] = useState(false);
 
-          {/* Mode Switcher */}
-          <div className="inline-flex p-1 bg-slate-200/70 rounded-lg">
-            <button
-              type="button"
+  const selectedEmployeeLabel = useMemo(() => {
+    if (scope !== "individual" || !selectedEmployeeId) return null;
+    const emp = eligibleEmployees.find((e) => String(e._id || e.id) === String(selectedEmployeeId));
+    return emp ? emp.fullName || `${emp.firstName || ""} ${emp.lastName || ""}`.trim() : "1 Employee";
+  }, [scope, selectedEmployeeId, eligibleEmployees]);
+
+  const scopeLabel = useMemo(() => {
+    if (scope === "team") return "All Team";
+    if (scope === "department") {
+      return selectedDepartments.length > 0
+        ? `Departments (${selectedDepartments.length})`
+        : "Department";
+    }
+    return selectedEmployeeLabel || "Individual";
+  }, [scope, selectedDepartments.length, selectedEmployeeLabel]);
+
+  const dateLabel = useMemo(() => {
+    if (datePreset === "CUSTOM" && customStartDate && customEndDate) {
+      return `${customStartDate} – ${customEndDate}`;
+    }
+    return DATE_PRESET_LABELS[datePreset] || "This Year";
+  }, [datePreset, customStartDate, customEndDate]);
+
+  const leaveTypeLabel = useMemo(() => {
+    if (selectedLeaveTypeId === "all") return "All Leave Types";
+    const found = leaveTypes.find((t) => String(t._id || t.id) === String(selectedLeaveTypeId));
+    return found?.name || "Leave Type";
+  }, [selectedLeaveTypeId, leaveTypes]);
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        {/* Report Type Pill */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" className={PILL_CLASS}>
+              <FileText className="w-3.5 h-3.5 text-slate-500" />
+              <span>{reportType === "summary" ? "Balances & Utilization" : "Leave Planning"}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-52">
+            <DropdownMenuItem
               onClick={() => {
                 setReportType("summary");
                 onModeChange?.();
               }}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${
-                reportType === "summary"
-                  ? "bg-white text-slate-900 shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
             >
-              Leave Balances & Utilization
-            </button>
-            <button
-              type="button"
+              Balances & Utilization
+            </DropdownMenuItem>
+            <DropdownMenuItem
               onClick={() => {
                 setReportType("planning");
                 onModeChange?.();
               }}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${
-                reportType === "planning"
-                  ? "bg-white text-slate-900 shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
             >
-              Leave Planning (Forward-Looking)
+              Leave Planning
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Scope Pill */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" className={PILL_CLASS}>
+              <Users className="w-3.5 h-3.5 text-slate-500" />
+              <span>{scopeLabel}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
             </button>
-          </div>
-        </div>
-      </CardHeader>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-48">
+            {isAdmin && (
+              <DropdownMenuItem onClick={() => setScope("team")}>
+                All Team
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem onClick={() => setDeptModalOpen(true)}>
+              Department...
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setEmpModalOpen(true)}>
+              Individual Employee...
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
-      <CardContent className="p-5 space-y-4">
-        {/* Scope Level & Target Employee / Department Controls */}
-        <LeaveReportScopeSelector
-          scope={scope}
-          setScope={setScope}
-          isAdmin={isAdmin}
-          departments={departments}
-          selectedDepartments={selectedDepartments}
-          setSelectedDepartments={setSelectedDepartments}
-          eligibleEmployees={eligibleEmployees}
-          selectedEmployeeId={selectedEmployeeId}
-          setSelectedEmployeeId={setSelectedEmployeeId}
-          reportType={reportType}
-          includeItemized={includeItemized}
-          setIncludeItemized={setIncludeItemized}
-        />
+        {/* Date Range Pill */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" className={PILL_CLASS}>
+              <Calendar className="w-3.5 h-3.5 text-slate-500" />
+              <span>{dateLabel}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-44">
+            <DropdownMenuItem onClick={() => setDatePreset("YEAR")}>
+              This Year
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setDatePreset("QUARTER")}>
+              This Quarter
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setDatePreset("MONTH")}>
+              This Month
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setDateModalOpen(true)}>
+              Custom...
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
-        {/* Date Window, Policy & Planning Status Filters */}
-        <LeaveReportSecondaryFilters
-          reportType={reportType}
-          datePreset={datePreset}
-          setDatePreset={setDatePreset}
-          customStartDate={customStartDate}
-          setCustomStartDate={setCustomStartDate}
-          customEndDate={customEndDate}
-          setCustomEndDate={setCustomEndDate}
-          selectedLeaveTypeId={selectedLeaveTypeId}
-          setSelectedLeaveTypeId={setSelectedLeaveTypeId}
-          leaveTypes={leaveTypes}
-          statusFilter={statusFilter}
-          setStatusFilter={setStatusFilter}
-        />
-      </CardContent>
-    </Card>
+        {/* Leave Type Pill */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" className={PILL_CLASS}>
+              <Tag className="w-3.5 h-3.5 text-slate-500" />
+              <span>{leaveTypeLabel}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-48 max-h-64 overflow-y-auto">
+            <DropdownMenuItem onClick={() => setSelectedLeaveTypeId("all")}>
+              All Leave Types
+            </DropdownMenuItem>
+            {leaveTypes.map((lt) => {
+              const id = String(lt._id || lt.id);
+              return (
+                <DropdownMenuItem key={id} onClick={() => setSelectedLeaveTypeId(id)}>
+                  {lt.name}
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Status Pill */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" className={PILL_CLASS}>
+              <CheckCircle2 className="w-3.5 h-3.5 text-slate-500" />
+              <span>{STATUS_LABELS[statusFilter] || "All Statuses"}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-40">
+            <DropdownMenuItem onClick={() => setStatusFilter("ALL")}>
+              All Statuses
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setStatusFilter("APPROVED")}>
+              Approved
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setStatusFilter("PENDING")}>
+              Pending
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      <DateRangeFilterModal
+        open={dateModalOpen}
+        onOpenChange={setDateModalOpen}
+        initialStartDate={customStartDate}
+        initialEndDate={customEndDate}
+        onApply={(start, end) => {
+          setCustomStartDate(start);
+          setCustomEndDate(end);
+          setDatePreset("CUSTOM");
+        }}
+        onClear={() => {
+          setCustomStartDate("");
+          setCustomEndDate("");
+          setDatePreset("YEAR");
+        }}
+      />
+
+      <DepartmentFilterModal
+        open={deptModalOpen}
+        onOpenChange={setDeptModalOpen}
+        departments={departments}
+        selectedDepartments={selectedDepartments}
+        onApply={(depts) => {
+          setSelectedDepartments(depts);
+          setScope("department");
+        }}
+      />
+
+      <EmployeeFilterModal
+        open={empModalOpen}
+        onOpenChange={setEmpModalOpen}
+        employees={eligibleEmployees}
+        selectedEmployeeId={selectedEmployeeId}
+        isIndividualScope={scope === "individual"}
+        onSelect={(empId) => {
+          setSelectedEmployeeId(empId);
+          setScope("individual");
+        }}
+      />
+    </>
   );
 }

@@ -77,10 +77,6 @@ export default function Settings() {
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-20">
       <div className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-7 shadow-xs">
-        <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-50 border border-indigo-100 rounded-full mb-3">
-          <SettingsIcon className="w-3.5 h-3.5 text-indigo-600" />
-          <span className="text-xs font-semibold text-indigo-700">System Administration</span>
-        </div>
         <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight font-heading">
           System & Organization Settings
         </h1>

@@ -69,7 +69,7 @@ export function ConfirmationDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="rounded-2xl border border-slate-200/80 shadow-2xl bg-white p-6 max-w-md">
+      <AlertDialogContent className="rounded-2xl border border-slate-200/80 shadow-2xl bg-white  p-6 pb-2 max-w-md">
         <AlertDialogHeader className="space-y-3 text-left">
           <div className="flex items-center gap-3">
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${config.iconWrapper}`}>
@@ -88,24 +88,22 @@ export function ConfirmationDialog({
           </div>
         </AlertDialogHeader>
 
-        <AlertDialogFooter className="flex flex-row justify-end gap-2.5 pt-4 mt-2 border-t border-slate-100">
+        <AlertDialogFooter className="flex flex-row justify-end gap-2 py-2 mt-2 border-t border-slate-100">
           <Button
             type="button"
             variant="outline"
-            size="sm"
             onClick={handleCancel}
             disabled={isLoading}
-            className="h-8.5 px-3.5 text-xs font-semibold rounded-lg border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="text-xs font-semibold rounded-lg border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             {cancelText}
           </Button>
 
           <Button
             type="button"
-            size="sm"
             onClick={handleConfirm}
             disabled={isLoading}
-            className={`h-8.5 px-4 text-xs font-semibold rounded-lg cursor-pointer gap-1.5 ${config.confirmBtn}`}
+            className={`text-xs font-semibold rounded-lg cursor-pointer gap-1.5 ${config.confirmBtn}`}
           >
             {isLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>{confirmText}</span>

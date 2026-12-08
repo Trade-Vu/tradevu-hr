@@ -431,6 +431,18 @@ function LayoutInner({ children }) {
     );
   }, [navItems, pathname, location.search]);
 
+  const [extraBreadcrumb, setExtraBreadcrumb] = useState(null);
+
+  useEffect(() => {
+    setExtraBreadcrumb(null);
+  }, [pathname]);
+
+  useEffect(() => {
+    const handleExtra = (e) => setExtraBreadcrumb(e.detail || null);
+    window.addEventListener("breadcrumb-extra", handleExtra);
+    return () => window.removeEventListener("breadcrumb-extra", handleExtra);
+  }, []);
+
   return (
     <div className="flex h-screen w-full overflow-hidden font-sans bg-slate-50 text-slate-900">
       <Sidebar
@@ -716,14 +728,47 @@ function LayoutInner({ children }) {
             <Separator orientation="vertical" className="h-4 bg-slate-200/80" />
             
             <div className="flex items-center gap-1.5 text-xs truncate">
-              <span className="font-medium text-slate-400">
-                {currentParentItem?.title || 'Dashboard'}
-              </span>
+              {currentParentItem?.url ? (
+                <Link
+                  to={currentParentItem.url}
+                  className="font-medium text-slate-400 hover:text-slate-700 transition-colors"
+                >
+                  {currentParentItem.title}
+                </Link>
+              ) : (
+                <span className="font-medium text-slate-400">
+                  {currentParentItem?.title || 'Dashboard'}
+                </span>
+              )}
               {currentSubItem && (
                 <>
                   <span className="text-slate-300">/</span>
-                  <span className="font-semibold text-slate-800">
-                    {currentSubItem.title}
+                  {extraBreadcrumb ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (currentSubItem.url) navigate(currentSubItem.url);
+                        window.dispatchEvent(new CustomEvent("breadcrumb-reset"));
+                      }}
+                      className="font-medium text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+                    >
+                      {currentSubItem.title}
+                    </button>
+                  ) : (
+                    <Link
+                      to={currentSubItem.url}
+                      className="font-semibold text-slate-800 hover:text-slate-900 transition-colors"
+                    >
+                      {currentSubItem.title}
+                    </Link>
+                  )}
+                </>
+              )}
+              {extraBreadcrumb && (
+                <>
+                  <span className="text-slate-300">/</span>
+                  <span className="font-semibold text-slate-800 truncate">
+                    {extraBreadcrumb}
                   </span>
                 </>
               )}

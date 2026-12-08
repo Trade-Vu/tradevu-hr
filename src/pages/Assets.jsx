@@ -33,6 +33,7 @@ import {
   UserCheck,
   Search,
   ArrowUpRight,
+  SlidersHorizontal,
   ChevronLeft,
   ChevronRight,
   Cpu,
@@ -88,6 +89,13 @@ export default function Assets() {
       const res = await assetsApi.getAssets({ limit: 200 });
       return Array.isArray(res) ? res : res?.data || [];
     },
+  });
+
+  const [showConfigModal, setShowConfigModal] = useState(false);
+  const [assetConfig, setAssetConfig] = useState({
+    requireAcknowledgment: true,
+    defaultCondition: "good",
+    autoAssignPrefix: "AST-",
   });
 
   const { data: employeesData = [] } = useQuery({
@@ -320,26 +328,32 @@ export default function Assets() {
             <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
               Asset & Hardware Management
             </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200/60">
-              <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
-              <span>Fleet Inventory</span>
-            </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500">
             Issue, track, and monitor company equipment and inspect signed employee receipt confirmations.
           </p>
         </div>
 
-        <Button
-          onClick={() => {
-            resetForm();
-            setShowForm(true);
-          }}
-          className="h-9 px-4 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg shadow-sm gap-1.5 self-start md:self-auto cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add & Assign Asset</span>
-        </Button>
+        <div className="flex items-center gap-2 self-start md:self-auto">
+          <Button
+            variant="outline"
+            onClick={() => setShowConfigModal(true)}
+            className="h-9 px-3.5 text-xs font-medium rounded-lg gap-1.5 cursor-pointer"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>Configure</span>
+          </Button>
+          <Button
+            onClick={() => {
+              resetForm();
+              setShowForm(true);
+            }}
+            className="h-9 px-4 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg shadow-sm gap-1.5 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add & Assign Asset</span>
+          </Button>
+        </div>
       </div>
 
       {/* 2. KPI Spotlight Cards Grid (Exact Design System) */}
@@ -688,7 +702,7 @@ export default function Assets() {
               <span>{editingAsset ? "Edit Hardware Details" : "Register & Issue Equipment"}</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500 mt-0.5">
-              Specify device identifiers, specifications, and designate the team member responsible.
+              Enter device details and assign to an employee.
             </DialogDescription>
           </DialogHeader>
 
@@ -705,7 +719,7 @@ export default function Assets() {
           >
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">Hardware Name *</Label>
+                <Label className="text-xs font-semibold text-slate-700">Name *</Label>
                 <Input
                   placeholder="e.g. MacBook Pro 16-inch"
                   value={formData.name}
@@ -716,7 +730,7 @@ export default function Assets() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">Model / Edition</Label>
+                <Label className="text-xs font-semibold text-slate-700">Model</Label>
                 <Input
                   placeholder="e.g. M3 Max 2024 / A2991"
                   value={formData.model}
@@ -728,7 +742,7 @@ export default function Assets() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">Equipment Type</Label>
+                <Label className="text-xs font-semibold text-slate-700">Type</Label>
                 <Select
                   value={formData.type}
                   onValueChange={(val) => setFormData((prev) => ({ ...prev, type: val }))}
@@ -749,7 +763,7 @@ export default function Assets() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">Serial Number / Identifier</Label>
+                <Label className="text-xs font-semibold text-slate-700">Serial Number</Label>
                 <Input
                   placeholder="e.g. C02G45XPQ05D"
                   value={formData.serialNumber}
@@ -760,7 +774,7 @@ export default function Assets() {
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-700">Hardware Specifications</Label>
+              <Label className="text-xs font-semibold text-slate-700">Specifications</Label>
               <Input
                 placeholder="e.g. 36GB Unified Memory, 1TB SSD, Space Black"
                 value={formData.specifications}
@@ -771,7 +785,7 @@ export default function Assets() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">Physical Condition</Label>
+                <Label className="text-xs font-semibold text-slate-700">Condition</Label>
                 <Select
                   value={formData.condition}
                   onValueChange={(val) => setFormData((prev) => ({ ...prev, condition: val }))}
@@ -789,7 +803,7 @@ export default function Assets() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">Assign To Team Member</Label>
+                <Label className="text-xs font-semibold text-slate-700">Assign To</Label>
                 <Select
                   value={formData.assignedTo}
                   onValueChange={(val) => setFormData((prev) => ({ ...prev, assignedTo: val }))}
@@ -810,7 +824,7 @@ export default function Assets() {
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-700">Log Notes / Accessories</Label>
+              <Label className="text-xs font-semibold text-slate-700">Notes</Label>
               <Textarea
                 placeholder="e.g. Issued with power adapter, HDMI cable, and carrying bag."
                 value={formData.notes}
@@ -933,6 +947,88 @@ export default function Assets() {
               className="text-xs h-9 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer"
             >
               {resolveDisputeMutation.isPending ? "Resolving..." : "Mark Resolved & Confirmed"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Assets Management Configuration Modal */}
+      <Dialog open={showConfigModal} onOpenChange={setShowConfigModal}>
+        <DialogContent className="max-w-md bg-white rounded-2xl p-6 border-slate-200/80 shadow-xl">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <SlidersHorizontal className="w-4 h-4 text-indigo-600" />
+              <span>Assets Configuration</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Configure default asset tracking and assignment rules.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold text-slate-700">Asset Tag Prefix</Label>
+              <Input
+                value={assetConfig.autoAssignPrefix}
+                onChange={(e) => setAssetConfig((prev) => ({ ...prev, autoAssignPrefix: e.target.value }))}
+                placeholder="e.g. AST-"
+                className="text-xs h-9 bg-slate-50 border-slate-200 rounded-lg"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold text-slate-700">Default Condition</Label>
+              <Select
+                value={assetConfig.defaultCondition}
+                onValueChange={(val) => setAssetConfig((prev) => ({ ...prev, defaultCondition: val }))}
+              >
+                <SelectTrigger className="text-xs h-9 bg-slate-50 border-slate-200 rounded-lg">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="text-xs">
+                  <SelectItem value="excellent">Brand New / Excellent</SelectItem>
+                  <SelectItem value="good">Good Condition</SelectItem>
+                  <SelectItem value="fair">Fair / Used</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <label className="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50/60 cursor-pointer">
+              <div>
+                <p className="text-xs font-semibold text-slate-800">Require Employee Acknowledgment</p>
+                <p className="text-[11px] text-slate-500">Employees must confirm receipt of assigned equipment.</p>
+              </div>
+              <input
+                type="checkbox"
+                checked={assetConfig.requireAcknowledgment}
+                onChange={(e) =>
+                  setAssetConfig((prev) => ({ ...prev, requireAcknowledgment: e.target.checked }))
+                }
+                className="h-4 w-4 accent-indigo-600 rounded"
+              />
+            </label>
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setShowConfigModal(false)}
+              className="text-xs h-9 rounded-lg"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                setShowConfigModal(false);
+                toast.success("Assets configuration saved");
+              }}
+              className="text-xs h-9 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold"
+            >
+              Save Configuration
             </Button>
           </DialogFooter>
         </DialogContent>

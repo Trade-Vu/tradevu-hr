@@ -70,16 +70,10 @@ export default function LeavePlanner() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-start">
-        <div>
-          <h3 className="text-xl font-medium">Calendar</h3>
-          <p className="text-sm text-muted-foreground mt-1">
-            Map out your planned leave for the entire year. Managers can view aggregated plans.
-          </p>
-        </div>
-      </div>
+      <div className="pt-5">
 
       <LeaveHeatmapCalendar />
+      </div>
 
       {isAdminOrManager && (
         <Card className="mt-8">

@@ -182,43 +182,74 @@ export default function LeaveReports() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Leave Reports & Planning Export
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Generate, preview, and download scoped leave balance summaries, audit records, and forward-looking capacity planning reports.
-          </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+
+
+      </div>
+
+
+      {/* Summary Metrics Cards */}
+      <LeaveReportMetrics metrics={metrics} />
+
+      {/* Filter and Scope Configuration */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 lg:gap-4">
+        <div className="min-w-0 flex-1">
+          <LeaveReportFilters
+            reportType={reportType}
+            setReportType={setReportType}
+            scope={scope}
+            setScope={setScope}
+            isAdmin={isAdmin}
+            departments={departments}
+            selectedDepartments={selectedDepartments}
+            setSelectedDepartments={setSelectedDepartments}
+            eligibleEmployees={eligibleEmployees}
+            selectedEmployeeId={selectedEmployeeId}
+            setSelectedEmployeeId={setSelectedEmployeeId}
+            includeItemized={includeItemized}
+            setIncludeItemized={setIncludeItemized}
+            datePreset={datePreset}
+            setDatePreset={setDatePreset}
+            customStartDate={customStartDate}
+            setCustomStartDate={setCustomStartDate}
+            customEndDate={customEndDate}
+            setCustomEndDate={setCustomEndDate}
+            selectedLeaveTypeId={selectedLeaveTypeId}
+            setSelectedLeaveTypeId={setSelectedLeaveTypeId}
+            leaveTypes={leaveTypes}
+            statusFilter={statusFilter}
+            setStatusFilter={setStatusFilter}
+            onModeChange={() => setPreviewTab("main")}
+          />
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 w-full sm:w-auto shrink-0">
           <Button
             variant="outline"
             size="sm"
             onClick={() => refetchPreview()}
             disabled={loadingPreview || isExporting}
-            className="h-10 text-xs gap-1.5"
+            className="h-9 px-3.5 text-xs gap-1.5 shrink-0"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loadingPreview ? "animate-spin" : ""}`} />
-            Refresh
+            <span>Refresh</span>
           </Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 disabled={isExporting || rows.length === 0}
-                className="h-10 px-4 bg-slate-900 text-white hover:bg-slate-800 font-medium rounded-lg shadow-sm flex items-center gap-2 transition-all"
+                className="h-9 px-4 flex-1 sm:flex-initial bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium rounded-lg shadow-sm flex items-center justify-center gap-2 transition-all"
               >
                 {isExporting ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     <span>Exporting...</span>
                   </>
                 ) : (
                   <>
-                    <Download className="w-4 h-4" />
+                    <Download className="w-3.5 h-3.5" />
                     <span>Export Report</span>
                     <ChevronDown className="w-3.5 h-3.5 opacity-70" />
                   </>
@@ -251,37 +282,6 @@ export default function LeaveReports() {
         </div>
       </div>
 
-      {/* Filter and Scope Configuration */}
-      <LeaveReportFilters
-        reportType={reportType}
-        setReportType={setReportType}
-        scope={scope}
-        setScope={setScope}
-        isAdmin={isAdmin}
-        departments={departments}
-        selectedDepartments={selectedDepartments}
-        setSelectedDepartments={setSelectedDepartments}
-        eligibleEmployees={eligibleEmployees}
-        selectedEmployeeId={selectedEmployeeId}
-        setSelectedEmployeeId={setSelectedEmployeeId}
-        includeItemized={includeItemized}
-        setIncludeItemized={setIncludeItemized}
-        datePreset={datePreset}
-        setDatePreset={setDatePreset}
-        customStartDate={customStartDate}
-        setCustomStartDate={setCustomStartDate}
-        customEndDate={customEndDate}
-        setCustomEndDate={setCustomEndDate}
-        selectedLeaveTypeId={selectedLeaveTypeId}
-        setSelectedLeaveTypeId={setSelectedLeaveTypeId}
-        leaveTypes={leaveTypes}
-        statusFilter={statusFilter}
-        setStatusFilter={setStatusFilter}
-        onModeChange={() => setPreviewTab("main")}
-      />
-
-      {/* Summary Metrics Cards */}
-      <LeaveReportMetrics metrics={metrics} />
 
       {/* Paginated Live Preview Table */}
       <LeaveReportTable

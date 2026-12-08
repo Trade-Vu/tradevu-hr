@@ -219,16 +219,8 @@ export default function LeaveOverview() {
     <div className="min-h-screen">
       <div className="mx-auto space-y-8 max-w-7xl">
         {/* Header */}
-        <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
-          <div>
-            <div className="inline-flex items-center gap-2 px-4 py-2 mb-4 bg-white rounded-full shadow-sm">
-              <Plane className="w-4 h-4 text-blue-600" />
-              <span className="text-sm font-medium text-slate-700">Leave Management</span>
-            </div>
-            <p className="text-lg text-slate-600">
-              Request time off and manage approvals
-            </p>
-          </div>
+        <div className="flex flex-col items-start justify-end gap-4 md:flex-row md:items-center">
+
 
           {leaveTypes.length > 0 && !isAdmin && !canRequestForSelf && (
             <p className="max-w-xs text-sm text-slate-500">

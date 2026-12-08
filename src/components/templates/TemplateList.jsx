@@ -57,9 +57,10 @@ export default function TemplateList({ templates, isLoading, onEdit }) {
         const tasksWithTemplates = (template.tasks || []).filter(t => t.templateUrl).length;
 
         return (
-          <Card 
-            key={templateId} 
-            className="border-slate-200 hover:shadow-lg transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between"
+          <Card
+            key={templateId}
+            onClick={() => onEdit(template)}
+            className="border-slate-200 hover:cursor-pointer hover:shadow-lg transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between cursor-pointer"
           >
             <div>
               <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-indigo-50/80 to-purple-50/80 p-5">
@@ -69,9 +70,9 @@ export default function TemplateList({ templates, isLoading, onEdit }) {
                       <CardTitle className="text-base font-bold text-slate-900 truncate">
                         {template.name}
                       </CardTitle>
-                      <Badge variant="outline" className="bg-white/80 text-slate-700 border-slate-200 text-[10px] font-semibold shrink-0">
-                        v{template.version || "1.0"}
-                      </Badge>
+                      {template.version && <Badge variant="outline" className="bg-white/80 text-slate-700 border-slate-200 text-[10px] font-semibold shrink-0">
+                        {template.version}
+                      </Badge>}
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       <Badge variant="outline" className="bg-white text-indigo-700 border-indigo-200 shadow-2xs text-[10px] font-medium">
@@ -91,9 +92,6 @@ export default function TemplateList({ templates, isLoading, onEdit }) {
                         </Badge>
                       )}
                     </div>
-                  </div>
-                  <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-xl flex items-center justify-center shadow-xs shrink-0">
-                    <FileText className="w-5 h-5 text-white" />
                   </div>
                 </div>
               </CardHeader>

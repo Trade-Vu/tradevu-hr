@@ -204,11 +204,7 @@ export default function Templates() {
         ) : (
           /* List Page Header */
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-50 text-indigo-700 rounded-full text-xs font-semibold mb-2 border border-indigo-100">
-                <BookTemplate className="w-3.5 h-3.5" />
-                <span>Settings • Onboarding Templates</span>
-              </div>
+              <div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-900 font-heading">
                 Onboarding Template Configuration
               </h1>

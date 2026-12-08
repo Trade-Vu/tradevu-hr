@@ -324,15 +324,6 @@ export default function AllLeaveRequests() {
       className="min-h-screen p-4"
     >
       <div className="mx-auto space-y-8 max-w-7xl">
-        <motion.div variants={itemVariants} className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-indigo-50 rounded-full mb-4">
-              <Plane className="w-4 h-4 text-indigo-600" />
-              <span className="text-xs font-semibold tracking-wider text-indigo-700 uppercase">Leave Management</span>
-            </div>
-            <p className="text-slate-500">Manage and approve employee time off</p>
-          </div>
-        </motion.div>
 
         <LeaveStatsCards
           requests={displayRequests}

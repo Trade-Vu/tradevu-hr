@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Folder,
@@ -14,6 +14,8 @@ import {
   FileCheck,
   Shield,
   Layers,
+  LayoutGrid,
+  List,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -59,6 +61,21 @@ export default function CompanyLibrary() {
   const [search, setSearch] = useState('');
   const [activeFolderId, setActiveFolderId] = useState(null);
   const [filterType, setFilterType] = useState('ALL'); // ALL, PDF, SPREADSHEET, DOC
+  const [viewMode, setViewMode] = useState(() => {
+    try {
+      return localStorage.getItem('company_library_view_mode') || 'grid';
+    } catch {
+      return 'grid';
+    }
+  });
+  const handleViewModeChange = (mode) => {
+    setViewMode(mode);
+    try {
+      localStorage.setItem('company_library_view_mode', mode);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   // Query folders with backend permission filtering strictly enforced
   const {
@@ -74,6 +91,21 @@ export default function CompanyLibrary() {
     if (!activeFolderId) return null;
     return folders.find((f) => f.id === activeFolderId) || null;
   }, [folders, activeFolderId]);
+
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent('breadcrumb-extra', { detail: activeFolder?.name || null })
+    );
+    return () => {
+      window.dispatchEvent(new CustomEvent('breadcrumb-extra', { detail: null }));
+    };
+  }, [activeFolder?.name]);
+
+  useEffect(() => {
+    const handleReset = () => setActiveFolderId(null);
+    window.addEventListener('breadcrumb-reset', handleReset);
+    return () => window.removeEventListener('breadcrumb-reset', handleReset);
+  }, []);
 
   // Filter assets inside active folder or org-wide
   const displayedAssets = useMemo(() => {
@@ -108,7 +140,8 @@ export default function CompanyLibrary() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-20">
-      {/* 1. Header Banner */}
+      {/* 1. Header Banner (only shown on root folders view) */}
+      {!activeFolder && (
       <div className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-7 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
@@ -119,18 +152,6 @@ export default function CompanyLibrary() {
               Access official guidelines, policy handbooks, standard form templates, and resources approved for your role and department.
             </p>
           </div>
-
-          {activeFolder && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setActiveFolderId(null)}
-              className="text-xs h-9 border-slate-200 text-slate-700 hover:bg-slate-50 gap-1.5 rounded-lg cursor-pointer self-start sm:self-auto shadow-2xs"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Back to All Folders
-            </Button>
-          )}
         </div>
 
         {/* Search Bar & Quick Counters */}
@@ -145,15 +166,45 @@ export default function CompanyLibrary() {
             />
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-slate-500 self-start sm:self-auto">
-            <span className="inline-block w-2 h-2 rounded-full bg-emerald-500" />
-            <span>
-              <strong className="text-slate-800">{folders.length}</strong> available {folders.length === 1 ? 'folder' : 'folders'} •{' '}
-              <strong className="text-slate-800">{totalAssetCount}</strong> files
-            </span>
+          <div className="flex items-center gap-3 self-start sm:self-auto">
+            <div className="flex items-center gap-2 text-xs text-slate-500">
+              <span className="inline-block w-2 h-2 rounded-full bg-emerald-500" />
+              <span>
+                <strong className="text-slate-800">{folders.length}</strong> available {folders.length === 1 ? 'folder' : 'folders'} •{' '}
+                <strong className="text-slate-800">{totalAssetCount}</strong> files
+              </span>
+            </div>
+
+            <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200/80">
+              <button
+                type="button"
+                onClick={() => handleViewModeChange('grid')}
+                className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                  viewMode === 'grid'
+                    ? 'bg-white text-slate-900 shadow-2xs'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+                title="Grid view"
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleViewModeChange('list')}
+                className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                  viewMode === 'list'
+                    ? 'bg-white text-slate-900 shadow-2xs'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+                title="List view"
+              >
+                <List className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
+      )}
 
       {/* 2. Main Content */}
       {isLoading ? (
@@ -194,8 +245,50 @@ export default function CompanyLibrary() {
           )}
         </div>
       ) : !activeFolder ? (
-        /* FOLDERS GRID VIEW */
+        /* FOLDERS VIEW (GRID OR LIST) */
         <div className="space-y-4">
+          {viewMode === 'list' ? (
+            <div className="bg-white border border-slate-200/90 rounded-xl overflow-hidden shadow-2xs">
+              <div className="grid grid-cols-12 gap-3 px-4 py-2.5 bg-slate-50/80 border-b border-slate-100 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                <div className="col-span-8">Folder Name</div>
+                <div className="col-span-2">Files</div>
+                <div className="col-span-2 text-right">Action</div>
+              </div>
+              <div className="divide-y divide-slate-100">
+                {folders.map((folder) => {
+                  const color = FOLDER_COLORS[folder.color] || FOLDER_COLORS.indigo;
+                  const assetCount = folder.assets?.length ?? folder.assetCount ?? 0;
+                  return (
+                    <div
+                      key={folder.id}
+                      onClick={() => setActiveFolderId(folder.id)}
+                      className="grid grid-cols-12 gap-3 px-4 py-3 items-center hover:bg-slate-50/80 transition-colors cursor-pointer"
+                    >
+                      <div className="col-span-8 flex items-center gap-3 min-w-0">
+                        <div className={`w-8 h-8 rounded-lg ${color.bg} border ${color.border} flex items-center justify-center ${color.text} shrink-0`}>
+                          <Folder className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-slate-900 truncate">{folder.name}</p>
+                          <p className="text-[11px] text-slate-400 truncate">
+                            {folder.description || 'Official company materials and documents.'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="col-span-2 text-xs text-slate-600 font-medium">
+                        {assetCount} {assetCount === 1 ? 'file' : 'files'}
+                      </div>
+                      <div className="col-span-2 flex justify-end">
+                        <span className="text-indigo-600 font-semibold text-[11px] flex items-center gap-0.5">
+                          Open <ChevronRight className="w-3 h-3" />
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4.5">
             {folders.map((folder) => {
               const color = FOLDER_COLORS[folder.color] || FOLDER_COLORS.indigo;
@@ -238,6 +331,7 @@ export default function CompanyLibrary() {
               );
             })}
           </div>
+          )}
         </div>
       ) : (
         /* SINGLE FOLDER DRILL-DOWN VIEW */
@@ -246,6 +340,15 @@ export default function CompanyLibrary() {
           <div className="bg-white border border-slate-200/90 rounded-xl p-5 shadow-2xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3.5">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setActiveFolderId(null)}
+                  className="h-11 px-2.5 border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-xl cursor-pointer shrink-0"
+                  title="Back to folders"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                </Button>
                 <div className={`w-11 h-11 rounded-xl ${(FOLDER_COLORS[activeFolder.color] || FOLDER_COLORS.indigo).bg} border ${(FOLDER_COLORS[activeFolder.color] || FOLDER_COLORS.indigo).border} flex items-center justify-center ${(FOLDER_COLORS[activeFolder.color] || FOLDER_COLORS.indigo).text} shrink-0`}>
                   <Folder className="w-5 h-5" />
                 </div>
