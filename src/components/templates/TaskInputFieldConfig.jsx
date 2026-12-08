@@ -67,6 +67,9 @@ export default function TaskInputFieldConfig({
               <SelectItem value={TASK_INPUT_TYPES.CHECKBOX}>
                 Checkbox / Acknowledgment
               </SelectItem>
+              <SelectItem value={TASK_INPUT_TYPES.ASSET_CONFIRMATION}>
+                Assigned Asset Confirmation (Laptop, Phone, ID Card...)
+              </SelectItem>
             </SelectContent>
           </Select>
         </div>

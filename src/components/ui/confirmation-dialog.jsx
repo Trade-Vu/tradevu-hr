@@ -88,13 +88,13 @@ export function ConfirmationDialog({
           </div>
         </AlertDialogHeader>
 
-        <AlertDialogFooter className="flex flex-row justify-end gap-2 py-2 mt-2 border-t border-slate-100">
+        <AlertDialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-4 mt-2 border-t border-slate-100">
           <Button
             type="button"
             variant="outline"
             onClick={handleCancel}
             disabled={isLoading}
-            className="text-xs font-semibold rounded-lg border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="h-9 px-4 text-xs font-semibold rounded-lg border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer w-full sm:w-auto"
           >
             {cancelText}
           </Button>
@@ -103,7 +103,7 @@ export function ConfirmationDialog({
             type="button"
             onClick={handleConfirm}
             disabled={isLoading}
-            className={`text-xs font-semibold rounded-lg cursor-pointer gap-1.5 ${config.confirmBtn}`}
+            className={`h-9 px-4 text-xs font-semibold rounded-lg cursor-pointer gap-1.5 w-full sm:w-auto ${config.confirmBtn}`}
           >
             {isLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>{confirmText}</span>

@@ -73,7 +73,7 @@ export default function DepartmentFilterModal({
               onApply(draftDepts);
               onOpenChange(false);
             }}
-            className="rounded-xl bg-violet-600 hover:bg-violet-700 text-white"
+            className="rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold h-9 px-4 cursor-pointer"
           >
             Apply filter
           </Button>

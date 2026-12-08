@@ -56,7 +56,7 @@ const navigationStructure = [
     children: [
       { title: "Overview", url: PAGE_ROUTES.HOME, icon: LayoutDashboard },
       { title: "Approvals", url: PAGE_ROUTES.PENDING_APPROVALS, icon: CheckCircle },
-      import.meta.env.DEV && { title: "Assets", url: PAGE_ROUTES.ASSETS, icon: Laptop },
+      { title: "Assets", url: PAGE_ROUTES.ASSETS, icon: Laptop },
       { title: "Tasks", url: PAGE_ROUTES.TASK_MANAGER, icon: CheckSquare },
     ].filter(Boolean)
   },

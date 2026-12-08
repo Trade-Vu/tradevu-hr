@@ -86,6 +86,27 @@ export const assetsApi = {
     return apiClient.put(`/assets/${id}/unassign`);
   },
 
+  markReturned: async (id, data = {}) => {
+    const payload = {
+      returnStatus: data.returnStatus || 'returned',
+      return_status: data.returnStatus || 'returned',
+      assignment_status: data.returnStatus || 'returned',
+      returnedAt: data.returnedAt || new Date().toISOString(),
+      return_date: data.returnedAt || new Date().toISOString(),
+      returnCondition: data.returnCondition || 'good',
+      returnNotes: data.returnNotes || '',
+    };
+    try {
+      return await apiClient.put(`/assets/${id}/return`, payload);
+    } catch {
+      return await apiClient.put(`/assets/${id}`, {
+        ...payload,
+        status: data.returnStatus === 'returned' ? 'available' : 'assigned',
+        ...(data.returnStatus === 'returned' ? { assignedTo: null } : {}),
+      });
+    }
+  },
+
   deleteAsset: async (id) => {
     return apiClient.delete(`/assets/${id}`);
   },

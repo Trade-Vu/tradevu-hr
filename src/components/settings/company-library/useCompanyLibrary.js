@@ -1,8 +1,9 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { companyLibraryApi, organizationsApi, departmentsApi, employeesApi } from '@/api';
+import { companyLibraryApi, organizationsApi, employeesApi } from '@/api';
 import { queryKeys } from '@/constants/queryKeys';
+import { useDepartments } from '@/hooks/useDepartmentsQuery';
 import { uploadToCloudinary } from '@/utils/cloudinary';
 import { validateAssetFile, getFileExtension } from '@/lib/fileFormatUtils';
 import { toTitleCase } from '@/lib/utils';
@@ -65,34 +66,25 @@ export function useCompanyLibrary() {
   });
 
   const { data: allAssets = [] } = useQuery({
-    queryKey: ['company-library', 'root-assets', search],
+    queryKey: queryKeys.companyLibrary.assets({ search }),
     queryFn: () => companyLibraryApi.getAssets({ search }),
   });
 
   const rootAssets = useMemo(() => allAssets.filter((a) => !a.folderId), [allAssets]);
 
   const { data: orgData } = useQuery({
-    queryKey: ['organization', 'me'],
+    queryKey: queryKeys.organization.me(),
     queryFn: async () => {
       const res = await organizationsApi.getMyOrganization();
       return res?.data || res;
     },
   });
 
-  const { data: departmentsData } = useQuery({
-    queryKey: ['departments'],
-    queryFn: async () => {
-      const res = await departmentsApi.getDepartments();
-      return Array.isArray(res) ? res : res?.data || [];
-    },
-  });
+  const { data: departmentsData = [] } = useDepartments();
 
   const { data: employeesData = [] } = useQuery({
-    queryKey: ['employees-for-library'],
-    queryFn: async () => {
-      const res = await employeesApi.getEmployees({ limit: 300 });
-      return Array.isArray(res) ? res : res?.data || [];
-    },
+    queryKey: queryKeys.employees.allList(),
+    queryFn: () => employeesApi.getAllEmployees(),
   });
 
   const availableClasses = useMemo(() => {

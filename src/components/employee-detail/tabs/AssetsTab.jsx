@@ -63,12 +63,22 @@ export default function AssetsTab({
           <div className="divide-y divide-slate-100">
             {assets.map((asset) => {
               const IconComponent = assetIcons[asset.asset_type?.toLowerCase() || asset.type?.toLowerCase()] || Laptop;
-              const isConfirmed = Boolean(
-                asset.confirmed_by_employee ||
-                asset.confirmedByEmployee ||
-                asset.confirmation_status === "confirmed" ||
-                asset.confirmationStatus === "confirmed"
+              const isDisputed = Boolean(
+                asset.confirmation_status === "disputed" ||
+                asset.confirmationStatus === "disputed" ||
+                asset.is_disputed ||
+                asset.isDisputed
               );
+              const isConfirmed =
+                !isDisputed &&
+                Boolean(
+                  asset.confirmed_by_employee ||
+                  asset.confirmedByEmployee ||
+                  asset.confirmation_status === "confirmed" ||
+                  asset.confirmationStatus === "confirmed"
+                );
+              const confirmedAt = asset.confirmedAt || asset.confirmed_at;
+              const returnStatus = asset.returnStatus || asset.return_status || asset.assignment_status;
 
               return (
                 <div
@@ -104,19 +114,44 @@ export default function AssetsTab({
                           </span>
                         )}
                       </div>
+
+                      {isDisputed && (
+                        <p className="text-[11px] text-rose-700 mt-1.5 bg-rose-50 border border-rose-200 rounded-md px-2.5 py-1">
+                          <strong>Disputed:</strong> {asset.dispute_reason || asset.disputeReason || "Flagged for HR review"}
+                        </p>
+                      )}
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-center">
-                    <Badge
-                      className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full border ${
-                        isConfirmed
-                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          : "bg-amber-50 text-amber-700 border-amber-300"
-                      }`}
-                    >
-                      {isConfirmed ? "Receipt Confirmed" : "Pending Confirmation"}
-                    </Badge>
+                    <div className="text-right">
+                      {isDisputed ? (
+                        <Badge className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full border bg-rose-50 text-rose-700 border-rose-300">
+                          Flagged for Review
+                        </Badge>
+                      ) : returnStatus === "pending_return" ? (
+                        <Badge className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-300">
+                          Pending Return
+                        </Badge>
+                      ) : (
+                        <div className="flex flex-col items-end gap-0.5">
+                          <Badge
+                            className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full border ${
+                              isConfirmed
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : "bg-amber-50 text-amber-700 border-amber-300"
+                            }`}
+                          >
+                            {isConfirmed ? "Receipt Confirmed" : "Pending Confirmation"}
+                          </Badge>
+                          {isConfirmed && confirmedAt && (
+                            <span className="text-[10px] text-slate-400">
+                              {format(new Date(confirmedAt), "MMM d, yyyy")}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
 
                     <Dialog
                       open={assetToRemove?.id === asset.id || assetToRemove?._id === asset._id}

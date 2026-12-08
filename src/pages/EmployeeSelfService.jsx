@@ -184,6 +184,20 @@ export default function EmployeeSelfService() {
   if (user && isSuperAdmin(user)) return <Navigate to={PAGE_ROUTES.DASHBOARD} replace />;
   if (isLoadingAuth || (isLoadingEmployee && employeeId)) return <LoadingState />;
   if (!employee) return <EmptyProfile onBack={() => navigate(PAGE_ROUTES.HOME)} />;
+  const pendingAssetsCount = (service.assets || []).filter((a) => {
+    const isDisputed =
+      a.confirmation_status === "disputed" ||
+      a.confirmationStatus === "disputed" ||
+      a.is_disputed ||
+      a.isDisputed;
+    const isConfirmed =
+      a.confirmed_by_employee ||
+      a.confirmedByEmployee ||
+      a.confirmation_status === "confirmed" ||
+      a.confirmationStatus === "confirmed";
+    return !isConfirmed && !isDisputed;
+  }).length;
+
   return (
     <div className="relative min-h-screen p-8 -m-4 md:-m-8">
       <motion.div className="mx-auto space-y-8 max-w-7xl" initial="hidden" animate="visible">
@@ -263,6 +277,25 @@ export default function EmployeeSelfService() {
                 </div>
               </div>
 
+              {/* Proactive Pending Asset Confirmation Prompt */}
+              {pendingAssetsCount > 0 && activeTab !== "assets" && (
+                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="text-xs text-amber-900">
+                    <span className="font-semibold">Action Required:</span> You have{" "}
+                    <strong>{pendingAssetsCount}</strong> assigned{" "}
+                    {pendingAssetsCount === 1 ? "asset" : "assets"} awaiting your confirmation.
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => handleTabChange("assets")}
+                    className="h-8 px-3 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg cursor-pointer self-start sm:self-auto"
+                  >
+                    Review & Confirm
+                  </Button>
+                </div>
+              )}
+
               {/* Dossier Tabs */}
               <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
                 <div className="overflow-x-auto hidden-scrollbar">
@@ -293,6 +326,8 @@ export default function EmployeeSelfService() {
                   <OnboardingTab
                     tasks={service.myTasks}
                     pendingTasksCount={service.pendingTasksCount}
+                    pendingAssetsCount={pendingAssetsCount}
+                    onOpenAssetsTab={() => handleTabChange("assets")}
                     isCompleting={service.completeAllMutation.isPending}
                     onCompleteAll={service.handleCompleteAll}
                     onOpenTaskManager={() => navigate(PAGE_ROUTES.TASK_MANAGER)}
@@ -346,6 +381,20 @@ export default function EmployeeSelfService() {
   );
 }
 function LoadingState() {
+  const pendingAssetsCount = (service.assets || []).filter((a) => {
+    const isDisputed =
+      a.confirmation_status === "disputed" ||
+      a.confirmationStatus === "disputed" ||
+      a.is_disputed ||
+      a.isDisputed;
+    const isConfirmed =
+      a.confirmed_by_employee ||
+      a.confirmedByEmployee ||
+      a.confirmation_status === "confirmed" ||
+      a.confirmationStatus === "confirmed";
+    return !isConfirmed && !isDisputed;
+  }).length;
+
   return (
     <div className="flex items-center justify-center min-h-screen">
       <div className="text-center">
@@ -356,6 +405,20 @@ function LoadingState() {
   );
 }
 function EmptyProfile({ onBack }) {
+  const pendingAssetsCount = (service.assets || []).filter((a) => {
+    const isDisputed =
+      a.confirmation_status === "disputed" ||
+      a.confirmationStatus === "disputed" ||
+      a.is_disputed ||
+      a.isDisputed;
+    const isConfirmed =
+      a.confirmed_by_employee ||
+      a.confirmedByEmployee ||
+      a.confirmation_status === "confirmed" ||
+      a.confirmationStatus === "confirmed";
+    return !isConfirmed && !isDisputed;
+  }).length;
+
   return (
     <div className="flex items-center justify-center min-h-screen p-4 bg-slate-50/50">
       <div className="w-full max-w-md p-8 text-center bg-white border shadow-sm rounded-xl border-slate-200">

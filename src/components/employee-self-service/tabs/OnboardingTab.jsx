@@ -46,6 +46,8 @@ const formatBytes = (bytes) => {
 export default function OnboardingTab({
   tasks = [],
   pendingTasksCount = 0,
+  pendingAssetsCount = 0,
+  onOpenAssetsTab,
   isCompleting = false,
   onCompleteAll,
   onOpenTaskManager,
@@ -454,6 +456,31 @@ export default function OnboardingTab({
                       )}
 
                       {/* --- INTERACTIVE TASK TYPE 1: Single Text / Number / Date Input --- */}
+                      {taskType === TASK_INPUT_TYPES.ASSET_CONFIRMATION && (
+                        <div className="mt-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="text-xs text-slate-700">
+                            <p className="font-semibold text-slate-900">
+                              {task.inputLabel || 'Confirm Assigned Company Equipment'}
+                            </p>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                              {pendingAssetsCount > 0
+                                ? `${pendingAssetsCount} assigned item(s) awaiting your confirmation.`
+                                : 'All currently assigned equipment has been confirmed.'}
+                            </p>
+                          </div>
+                          {onOpenAssetsTab && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={onOpenAssetsTab}
+                              className="h-8 px-3 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg cursor-pointer self-start sm:self-auto"
+                            >
+                              {pendingAssetsCount > 0 ? 'Review & Confirm Assets' : 'View My Assets'}
+                            </Button>
+                          )}
+                        </div>
+                      )}
+
                       {taskType === TASK_INPUT_TYPES.INPUT && (
                         <div className="mt-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
                           <label className="text-[11px] font-semibold text-slate-700 flex items-center justify-between">

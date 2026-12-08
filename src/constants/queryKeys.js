@@ -46,5 +46,14 @@ export const queryKeys = {
     all: ['employees'],
     paginated: () => ['paginatedEmployees'],
     detail: (id) => ['employee', id],
+    allList: () => ['employees', 'all-list'],
+  },
+  assets: {
+    all: ['assets'],
+    list: () => ['assets', 'list'],
+    my: (employeeId) => ['assets', 'my', employeeId],
+  },
+  organization: {
+    me: () => ['organization', 'me'],
   },
 };

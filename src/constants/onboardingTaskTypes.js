@@ -4,6 +4,7 @@ export const TASK_INPUT_TYPES = {
   MULTI_SELECT: 'multi_select',
   FILE_UPLOAD: 'file_upload',
   DOCUMENT_SIGNING: 'document_signing',
+  ASSET_CONFIRMATION: 'asset_confirmation',
 };
 
 export const TASK_INPUT_TYPE_LABELS = {
@@ -12,6 +13,7 @@ export const TASK_INPUT_TYPE_LABELS = {
   [TASK_INPUT_TYPES.MULTI_SELECT]: 'Choice / Multi-Select',
   [TASK_INPUT_TYPES.FILE_UPLOAD]: 'File Upload / Evidence',
   [TASK_INPUT_TYPES.DOCUMENT_SIGNING]: 'Template Download & Re-upload',
+  [TASK_INPUT_TYPES.ASSET_CONFIRMATION]: 'Assigned Asset Confirmation',
 };
 
 export const SINGLE_INPUT_SUBTYPES = {

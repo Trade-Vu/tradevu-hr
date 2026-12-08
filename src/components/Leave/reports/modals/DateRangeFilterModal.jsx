@@ -62,9 +62,9 @@ export default function DateRangeFilterModal({
                 key={preset.key}
                 type="button"
                 onClick={() => applyQuickRange(preset.key)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                   activeQuickRange === preset.key
-                    ? "bg-violet-100 text-violet-700"
+                    ? "bg-slate-900 text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 }`}
               >
@@ -118,7 +118,7 @@ export default function DateRangeFilterModal({
               onOpenChange(false);
             }}
             disabled={!draftStart || !draftEnd}
-            className="w-full h-11 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-medium"
+            className="w-full h-10 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
           >
             Apply filter
           </Button>
