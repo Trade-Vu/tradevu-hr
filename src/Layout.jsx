@@ -56,7 +56,6 @@ const navigationStructure = [
     children: [
       { title: "Overview", url: PAGE_ROUTES.HOME, icon: LayoutDashboard },
       { title: "Approvals", url: PAGE_ROUTES.PENDING_APPROVALS, icon: CheckCircle },
-      { title: "Assets", url: PAGE_ROUTES.ASSETS, icon: Laptop },
       { title: "Tasks", url: PAGE_ROUTES.TASK_MANAGER, icon: CheckSquare },
     ].filter(Boolean)
   },
@@ -294,7 +293,7 @@ function LayoutInner({ children }) {
         isParent: true,
         children: [
           { title: "General Settings", url: PAGE_ROUTES.SETTINGS, icon: Settings },
-          { title: "Asset Catalog", url: PAGE_ROUTES.SETTINGS_ASSETS, icon: Laptop },
+          { title: "Assets", url: PAGE_ROUTES.SETTINGS_ASSETS, icon: Laptop },
           { title: "Library", url: PAGE_ROUTES.SETTINGS_COMPANY_LIBRARY, icon: FolderArchive },
           { title: "Approval Workflows", url: PAGE_ROUTES.SETTINGS_APPROVAL_WORKFLOWS, icon: CheckCircle },
           { title: "Work Shifts", url: PAGE_ROUTES.SETTINGS_SHIFTS, icon: Clock },

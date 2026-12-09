@@ -66,15 +66,10 @@ export default function CompanyLibraryAssetSelector({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <Label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-          <Paperclip className="w-3.5 h-3.5 text-indigo-600" />
-          <span>Attach Library Asset / Document Template</span>
-        </Label>
-        <span className="text-[11px] text-slate-500">
-          Provides blank template for employee to download & complete
-        </span>
-      </div>
+      <Label className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
+        <Paperclip className="w-3.5 h-3.5 text-slate-500" />
+        <span>Document Template (Optional)</span>
+      </Label>
 
       {/* Selected Asset Pill Preview */}
       {templateUrl ? (

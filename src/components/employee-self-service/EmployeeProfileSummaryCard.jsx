@@ -86,8 +86,13 @@ export default function EmployeeProfileSummaryCard({ employee, onNavigateTab }) 
             <Briefcase className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
             <div className="min-w-0">
               <p className="text-[11px] text-slate-500 font-medium">Employment Type</p>
-              <p className="text-xs font-semibold text-slate-800 truncate capitalize">
-                {employee.employment_type || employee.employmentType || 'Permanent / Full-Time'}
+              <p className="text-xs font-semibold text-slate-800 truncate">
+                {(() => {
+                  const raw = employee.employment_type || employee.employmentType;
+                  if (!raw) return '';
+                  const cleaned = String(raw).replace(/_/g, ' ').trim().toLowerCase();
+                  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+                })()}
               </p>
             </div>
           </div>

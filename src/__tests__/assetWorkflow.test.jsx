@@ -3,24 +3,33 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 
 vi.mock("@/api", () => ({
   assetsApi: {
+    getAssets: vi.fn(),
     getCatalog: vi.fn(),
     createCatalogItem: vi.fn(),
     updateCatalogItem: vi.fn(),
     deleteCatalogItem: vi.fn(),
   },
+  employeesApi: {
+    getAllEmployees: vi.fn(),
+  },
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
-import { assetsApi } from "@/api";
+import { assetsApi, employeesApi } from "@/api";
 import SettingsAssets from "@/pages/Settings/SettingsAssets";
 import TemplateForm from "@/components/templates/TemplateForm";
 
-function renderWithQuery(ui) {
+function renderWithProviders(ui, { initialEntries = ["/"] } = {}) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+  return render(
+    <MemoryRouter initialEntries={initialEntries}>
+      <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
+    </MemoryRouter>
+  );
 }
 
 describe("asset workflow frontend", () => {
@@ -30,6 +39,8 @@ describe("asset workflow frontend", () => {
     Element.prototype.setPointerCapture = vi.fn();
     Element.prototype.releasePointerCapture = vi.fn();
     Element.prototype.scrollIntoView = vi.fn();
+    assetsApi.getAssets.mockResolvedValue([]);
+    employeesApi.getAllEmployees.mockResolvedValue([]);
     assetsApi.getCatalog.mockResolvedValue([
       { _id: "catalog-laptop", name: "Laptop", type: "laptop", availableQuantity: 4 },
     ]);
@@ -40,7 +51,7 @@ describe("asset workflow frontend", () => {
 
   it("creates catalog entries with their available quantity", async () => {
     const user = userEvent.setup();
-    renderWithQuery(<SettingsAssets />);
+    renderWithProviders(<SettingsAssets />, { initialEntries: ["/?tab=catalog"] });
 
     await user.click(await screen.findByRole("button", { name: /add catalog item/i }));
     await user.type(screen.getByLabelText("Name"), "Laptop");
@@ -61,7 +72,7 @@ describe("asset workflow frontend", () => {
   it("restores and saves template asset requirements and stock policy", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
-    renderWithQuery(
+    renderWithProviders(
       <TemplateForm
         initialData={{
           _id: "template-1",
@@ -81,7 +92,7 @@ describe("asset workflow frontend", () => {
 
     await user.clear(screen.getByLabelText("Quantity"));
     await user.type(screen.getByLabelText("Quantity"), "3");
-    await user.click(screen.getByRole("button", { name: "Save Template Changes" }));
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
 
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
       assets: [{ catalogItemId: "catalog-laptop", quantity: 3 }],

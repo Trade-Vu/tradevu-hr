@@ -13,18 +13,13 @@ export default function TemplateDocumentsSection({
 }) {
   return (
     <div className="bg-white border border-slate-200/90 rounded-xl p-5 sm:p-6 shadow-2xs space-y-5">
-      <div className="flex items-start gap-3 pb-3 border-b border-slate-100">
-        <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0 mt-0.5">
+      <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+        <div className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 shrink-0">
           <File className="w-4 h-4" />
         </div>
-        <div>
-          <h2 className="text-sm font-semibold text-slate-900 tracking-tight font-heading">
-            Standard Identification & Paperwork Documents
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            List generic compliance or identification documents the employee must provide.
-          </p>
-        </div>
+        <h2 className="text-sm font-semibold text-slate-900 tracking-tight font-heading">
+          Required Documents
+        </h2>
       </div>
 
       {requiredDocuments.length > 0 && (
@@ -51,7 +46,7 @@ export default function TemplateDocumentsSection({
 
       <div className="flex gap-2.5">
         <Input
-          placeholder="Document name (e.g., National ID / Passport, Academic Certificate, Medical Report)"
+          placeholder="e.g. National ID, Academic Certificate"
           value={newDocument}
           onChange={(e) => setNewDocument(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), onAddDocument())}

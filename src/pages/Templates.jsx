@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { PAGE_ROUTES } from "@/constants/pageRoutes";
@@ -155,71 +155,65 @@ export default function Templates() {
 
   const isSubmitting = createTemplateMutation.isPending || updateTemplateMutation.isPending;
 
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent("breadcrumb-extra", {
+        detail: showForm ? (editingTemplate?.name || "New Template") : null,
+      })
+    );
+    return () => {
+      window.dispatchEvent(new CustomEvent("breadcrumb-extra", { detail: null }));
+    };
+  }, [showForm, editingTemplate?.name]);
+
+  useEffect(() => {
+    const handleReset = () => handleCancel();
+    window.addEventListener("breadcrumb-reset", handleReset);
+    return () => window.removeEventListener("breadcrumb-reset", handleReset);
+  }, []);
+
   return (
     <div className="p-4 md:p-8">
       <div className="max-w-7xl mx-auto">
         {showForm ? (
-          /* Form Page Header (Single Consolidated Header & Action Bar) */
-          <div className="mb-8 pb-5 border-b border-slate-200/80">
-            <button
+          <div className="max-w-4xl mx-auto mb-6 flex items-start gap-3">
+            <Button
               type="button"
+              variant="outline"
+              size="icon"
               onClick={handleCancel}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-indigo-600 transition-colors mb-3 cursor-pointer group"
+              className="h-9 w-9 rounded-lg border-slate-200 text-slate-600 hover:text-slate-900 shrink-0 cursor-pointer mt-0.5"
+              title="Back to Templates"
             >
-              <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
-              <span>Back to Templates</span>
-            </button>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 font-heading">
-                    {editingTemplate ? `Edit Template: ${editingTemplate.name}` : "Create Onboarding Template"}
-                  </h1>
-                  {editingTemplate && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                      v{editingTemplate.version || "1.0"}
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                  Configure generic onboarding tasks, targeting criteria, and required compliance paperwork.
+              <ArrowLeft className="w-4 h-4" />
+            </Button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2.5">
+                <h1 className="text-xl font-semibold tracking-tight text-slate-900 font-heading truncate">
+                  {editingTemplate ? editingTemplate.name : "New Onboarding Template"}
+                </h1>
+                {editingTemplate && (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
+                    v{editingTemplate.version || "1.0"}
+                  </span>
+                )}
+              </div>
+              {editingTemplate && (
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Updates sync to in-progress onboarding; completed tasks remain unchanged.
                 </p>
-              </div>
-
-              <div className="flex items-center gap-2.5 shrink-0">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleCancel}
-                  disabled={isSubmitting}
-                  className="h-9 px-3.5 text-xs font-semibold text-slate-700 border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  form="onboarding-template-form"
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="h-9 px-4 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-xs cursor-pointer"
-                >
-                  {isSubmitting
-                    ? "Saving..."
-                    : editingTemplate
-                    ? "Save Template Changes"
-                    : "Create Onboarding Template"}
-                </Button>
-              </div>
+              )}
             </div>
           </div>
         ) : (
           /* List Page Header */
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-              <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 font-heading">
-                Onboarding Template Configuration
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight text-slate-900 font-heading">
+                Onboarding Templates
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Define reusable onboarding tracks configured generically for employee classes, employment types, and departments.
+                Reusable onboarding tracks by class, employment type, and department.
               </p>
             </div>
             <Button

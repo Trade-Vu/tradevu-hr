@@ -1,240 +1,184 @@
-import React, { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Plus, Trash2, Laptop } from "lucide-react";
-import { assetsApi } from "@/api";
+import React from "react";
+import { useSearchParams } from "react-router-dom";
+import { Plus, SlidersHorizontal, ArrowUpRight, Laptop, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { toast } from "sonner";
-import { queryKeys } from "@/constants/queryKeys";
-import { ASSET_TYPES, formatAssetApiError } from "@/constants/assetTypes";
-
-const EMPTY_FORM = { name: "", type: "", description: "", availableQuantity: "0" };
-
-function getCatalogList(response) {
-  const list = Array.isArray(response) ? response : response?.data;
-  return Array.isArray(list) ? list : [];
-}
+import { CardSpotlight } from "@/components/ui/card-spotlight";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { useAssetsManagement } from "@/components/assets/useAssetsManagement";
+import AssetInventoryList from "@/components/assets/AssetInventoryList";
+import AssetFormModal from "@/components/assets/AssetFormModal";
+import AssetModals from "@/components/assets/AssetModals";
+import AssetCatalogTab from "@/components/assets/AssetCatalogTab";
 
 export default function SettingsAssets() {
-  const queryClient = useQueryClient();
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState(null);
-  const [deletingItem, setDeletingItem] = useState(null);
-  const [formData, setFormData] = useState(EMPTY_FORM);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get("tab") === "catalog" ? "catalog" : "inventory";
+  const vm = useAssetsManagement();
 
-  const { data: catalog = [], isLoading, isError } = useQuery({
-    queryKey: queryKeys.assets.catalog(),
-    queryFn: async () => getCatalogList(await assetsApi.getCatalog()),
-  });
-
-  const saveMutation = useMutation({
-    mutationFn: async (payload) => {
-      if (editingItem) {
-        return assetsApi.updateCatalogItem(editingItem._id || editingItem.id, payload);
-      }
-      return assetsApi.createCatalogItem(payload);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.assets.catalog() });
-      toast.success(editingItem ? "Catalog item updated." : "Catalog item added.");
-      setDialogOpen(false);
-      setEditingItem(null);
-      setFormData(EMPTY_FORM);
-    },
-    onError: (error) => toast.error(formatAssetApiError(error, "Unable to save catalog item.")),
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: (item) => assetsApi.deleteCatalogItem(item._id || item.id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.assets.catalog() });
-      toast.success("Catalog item deleted.");
-      setDeletingItem(null);
-    },
-    onError: (error) => toast.error(formatAssetApiError(error, "Unable to delete catalog item.")),
-  });
-
-  const openCreateDialog = () => {
-    setEditingItem(null);
-    setFormData(EMPTY_FORM);
-    setDialogOpen(true);
+  const handleTabChange = (tab) => {
+    setSearchParams(tab === "catalog" ? { tab: "catalog" } : {}, { replace: true });
   };
 
-  const openEditDialog = (item) => {
-    setEditingItem(item);
-    setFormData({
-      name: item.name || "",
-      type: item.type || "",
-      description: item.description || "",
-      availableQuantity: String(item.availableQuantity ?? 0),
-    });
-    setDialogOpen(true);
-  };
-
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    const quantity = Number(formData.availableQuantity);
-    if (!formData.name.trim() || !formData.type.trim()) {
-      toast.error("Enter an asset name and type.");
-      return;
-    }
-    if (!Number.isInteger(quantity) || quantity < 0) {
-      toast.error("Available quantity must be a whole number of zero or more.");
-      return;
-    }
-    saveMutation.mutate({
-      name: formData.name.trim(),
-      type: formData.type.trim(),
-      description: formData.description.trim(),
-      availableQuantity: quantity,
-    });
+  const handleIssueFromCatalog = (catalogItem) => {
+    vm.resetForm();
+    vm.setFormData((prev) => ({
+      ...prev,
+      name: catalogItem.name || "",
+      type: catalogItem.type || "laptop",
+      notes: catalogItem.description || "",
+    }));
+    vm.setIsFormOpen(true);
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
-      <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8 font-sans text-slate-900">
+      {/* Header */}
+      <header className="flex flex-col gap-4 border-b border-slate-200/80 pb-5 md:flex-row md:items-center md:justify-between">
         <div>
-          <div className="flex items-center gap-2">
-            <Laptop className="h-5 w-5 text-cyan-700" />
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Asset Catalog</h1>
-          </div>
-          <p className="mt-1 text-sm text-slate-500">
-            Maintain onboarding equipment requirements and available stock. Individual asset assignments remain in Assets.
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-slate-900">
+            Assets Management
+          </h1>
+          <p className="mt-1 text-xs sm:text-sm text-slate-500">
+            Manage assigned hardware, employee receipt confirmations, and onboarding catalog stock.
           </p>
         </div>
-        <Button onClick={openCreateDialog} className="gap-2 self-start sm:self-auto">
-          <Plus className="h-4 w-4" />
-          Add catalog item
-        </Button>
+
+        <div className="flex items-center gap-2 self-start md:self-auto">
+          <Button
+            variant="outline"
+            onClick={() => vm.setIsConfigOpen(true)}
+            className="h-9 px-3.5 text-xs font-medium rounded-lg gap-1.5 cursor-pointer"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>Configure</span>
+          </Button>
+          <Button
+            onClick={() => {
+              vm.resetForm();
+              vm.setIsFormOpen(true);
+            }}
+            className="h-9 px-4 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg shadow-sm gap-1.5 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add & Assign Asset</span>
+          </Button>
+        </div>
       </header>
 
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Description</TableHead>
-              <TableHead className="text-right">Available</TableHead>
-              <TableHead className="w-24 text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow><TableCell colSpan={5} className="py-10 text-center text-slate-500">Loading catalog…</TableCell></TableRow>
-            ) : isError ? (
-              <TableRow><TableCell colSpan={5} className="py-10 text-center text-rose-600">Unable to load the asset catalog. Refresh to try again.</TableCell></TableRow>
-            ) : catalog.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} className="py-12 text-center">
-                  <p className="font-medium text-slate-800">No catalog items yet</p>
-                  <p className="mt-1 text-sm text-slate-500">Add equipment to make it available in onboarding templates.</p>
-                </TableCell>
-              </TableRow>
-            ) : catalog.map((item) => (
-              <TableRow key={item._id || item.id}>
-                <TableCell className="font-medium text-slate-900">{item.name}</TableCell>
-                <TableCell>{item.type}</TableCell>
-                <TableCell className="max-w-sm truncate text-slate-500">{item.description || "—"}</TableCell>
-                <TableCell className="text-right tabular-nums">{item.availableQuantity ?? 0}</TableCell>
-                <TableCell>
-                  <div className="flex justify-end gap-1">
-                    <Button variant="ghost" size="icon" aria-label={`Edit ${item.name}`} onClick={() => openEditDialog(item)}>
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button variant="ghost" size="icon" aria-label={`Delete ${item.name}`} onClick={() => setDeletingItem(item)}>
-                      <Trash2 className="h-4 w-4 text-rose-600" />
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </section>
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
+        <TabsList className="bg-slate-100/90 p-1 rounded-xl border border-slate-200/70">
+          <TabsTrigger value="inventory" className="text-xs font-medium gap-1.5 px-4 rounded-lg cursor-pointer">
+            <Laptop className="w-3.5 h-3.5" />
+            Inventory & Assignments
+          </TabsTrigger>
+          <TabsTrigger value="catalog" className="text-xs font-medium gap-1.5 px-4 rounded-lg cursor-pointer">
+            <Package className="w-3.5 h-3.5" />
+            Catalog & Stock
+          </TabsTrigger>
+        </TabsList>
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{editingItem ? "Edit catalog item" : "Add catalog item"}</DialogTitle>
-            <DialogDescription>Set the equipment details and the current available stock.</DialogDescription>
-          </DialogHeader>
-          <form id="asset-catalog-form" onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="catalog-name">Name</Label>
-                <Input id="catalog-name" value={formData.name} required onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="catalog-type">Type</Label>
-                <Select
-                  value={formData.type}
-                  onValueChange={(type) => setFormData((prev) => ({ ...prev, type }))}
-                >
-                  <SelectTrigger id="catalog-type" aria-label="Type">
-                    <SelectValue placeholder="Select asset type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ASSET_TYPES.map((type) => (
-                      <SelectItem key={type.value} value={type.value}>
-                        {type.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="catalog-description">Description</Label>
-              <Textarea id="catalog-description" value={formData.description} onChange={(e) => setFormData((prev) => ({ ...prev, description: e.target.value }))} rows={3} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="catalog-quantity">Available quantity</Label>
-              <Input id="catalog-quantity" type="number" min="0" step="1" value={formData.availableQuantity} onChange={(e) => setFormData((prev) => ({ ...prev, availableQuantity: e.target.value }))} required />
-            </div>
-          </form>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-            <Button type="submit" form="asset-catalog-form" disabled={saveMutation.isPending}>
-              {saveMutation.isPending ? "Saving…" : editingItem ? "Save changes" : "Add item"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        <TabsContent value="inventory" className="space-y-6 mt-0">
+          {/* KPI Spotlight Cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
+            {vm.metrics.map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <div key={idx} className="group block focus:outline-none">
+                  <CardSpotlight
+                    radius={280}
+                    color="rgba(79, 70, 229, 0.06)"
+                    borderColor="rgba(79, 70, 229, 0.25)"
+                    className="h-full p-4 sm:p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md border-slate-200/80 bg-white rounded-xl"
+                  >
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-700 group-hover:bg-slate-900 group-hover:text-white transition-colors">
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <ArrowUpRight className="w-4 h-4 text-slate-300 group-hover:text-slate-600 transition-colors" />
+                    </div>
 
-      <ConfirmationDialog
-        open={Boolean(deletingItem)}
-        onOpenChange={(open) => !open && setDeletingItem(null)}
-        title="Delete catalog item?"
-        description={`${deletingItem?.name} will no longer be available for onboarding templates. Existing asset assignments are not changed.`}
-        confirmText={deleteMutation.isPending ? "Deleting…" : "Delete"}
-        cancelText="Cancel"
-        variant="danger"
-        isLoading={deleteMutation.isPending}
-        onConfirm={() => {
-          if (deletingItem) deleteMutation.mutate(deletingItem);
-        }}
-        onCancel={() => setDeletingItem(null)}
+                    <p className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">
+                      {item.title}
+                    </p>
+                    <span className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 font-heading">
+                      {item.value}
+                    </span>
+                  </CardSpotlight>
+                </div>
+              );
+            })}
+          </div>
+
+          <AssetInventoryList
+            assets={vm.paginatedAssets}
+            totalFilteredCount={vm.filteredAssets.length}
+            isLoading={vm.isLoadingAssets}
+            searchTerm={vm.searchTerm}
+            setSearchTerm={vm.setSearchTerm}
+            selectedType={vm.selectedType}
+            setSelectedType={vm.setSelectedType}
+            selectedStatus={vm.selectedStatus}
+            setSelectedStatus={vm.setSelectedStatus}
+            disputedCount={vm.disputedCount}
+            page={vm.page}
+            setPage={vm.setPage}
+            totalPages={vm.totalPages}
+            onEdit={vm.handleEdit}
+            onDelete={vm.setDeletingAsset}
+            onResolveDispute={(asset) => {
+              vm.setResolvingAsset(asset);
+              vm.setResolutionNotes("");
+            }}
+            onMarkReturn={(asset) => {
+              vm.setReturnForm({
+                returnStatus: "returned",
+                returnCondition: asset.condition || "good",
+                returnNotes: "",
+              });
+              vm.setReturningAsset(asset);
+            }}
+          />
+        </TabsContent>
+
+        <TabsContent value="catalog" className="mt-0">
+          <AssetCatalogTab onIssueFromCatalog={handleIssueFromCatalog} />
+        </TabsContent>
+      </Tabs>
+
+      {/* Modals */}
+      <AssetFormModal
+        open={vm.isFormOpen}
+        onOpenChange={vm.setIsFormOpen}
+        editingAsset={vm.editingAsset}
+        formData={vm.formData}
+        setFormData={vm.setFormData}
+        employeesList={vm.employeesList}
+        isSaving={vm.isSavingAsset}
+        onSubmit={vm.submitAssetForm}
+      />
+
+      <AssetModals
+        deletingAsset={vm.deletingAsset}
+        setDeletingAsset={vm.setDeletingAsset}
+        isDeletingAsset={vm.isDeletingAsset}
+        onConfirmDelete={vm.confirmDeleteAsset}
+        resolvingAsset={vm.resolvingAsset}
+        setResolvingAsset={vm.setResolvingAsset}
+        resolutionNotes={vm.resolutionNotes}
+        setResolutionNotes={vm.setResolutionNotes}
+        isResolvingDispute={vm.isResolvingDispute}
+        onConfirmResolve={vm.confirmResolveDispute}
+        isConfigOpen={vm.isConfigOpen}
+        setIsConfigOpen={vm.setIsConfigOpen}
+        assetConfig={vm.assetConfig}
+        setAssetConfig={vm.setAssetConfig}
+        onSaveConfig={vm.saveAssetConfig}
+        returningAsset={vm.returningAsset}
+        setReturningAsset={vm.setReturningAsset}
+        returnForm={vm.returnForm}
+        setReturnForm={vm.setReturnForm}
+        isMarkingReturned={vm.isMarkingReturned}
+        onConfirmMarkReturned={vm.confirmMarkReturned}
       />
     </div>
   );

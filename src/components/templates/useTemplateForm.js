@@ -225,6 +225,7 @@ export function useTemplateForm({ initialData, onSubmit, orgData }) {
       inputConfig,
       templateUrl: newTask.templateUrl || "",
       templateName: newTask.templateName || "",
+      companyAssetId: newTask.companyAssetId || null,
       isUploadRequired: Boolean(
         newTask.isUploadRequired ||
         newTask.taskType === TASK_INPUT_TYPES.FILE_UPLOAD ||

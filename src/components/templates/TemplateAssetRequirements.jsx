@@ -53,32 +53,31 @@ export default function TemplateAssetRequirements({ formData, setFormData }) {
 
   return (
     <section className="space-y-5 rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs sm:p-6">
-      <header className="flex items-start gap-3 border-b border-slate-100 pb-3">
-        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-cyan-100 bg-cyan-50 text-cyan-700">
+      <header className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
           <Laptop className="h-4 w-4" />
         </div>
-        <div>
-          <h2 className="text-sm font-semibold tracking-tight text-slate-900">Required Equipment</h2>
-          <p className="mt-0.5 text-xs text-slate-500">Specify assets and quantities to reserve when this template is used.</p>
-        </div>
+        <h2 className="text-sm font-semibold tracking-tight text-slate-900 font-heading">Equipment</h2>
       </header>
 
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Select onValueChange={addAsset} value={SELECT_PLACEHOLDER}>
-          <SelectTrigger aria-label="Select catalog asset" className="w-full sm:max-w-md">
-            <SelectValue placeholder={isLoading ? "Loading assets…" : "Choose catalog asset"} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={SELECT_PLACEHOLDER} disabled>
-              {isLoading ? "Loading assets…" : isError ? "Unable to load assets" : availableItems.length ? "Choose catalog asset" : "No more assets available"}
-            </SelectItem>
-            {availableItems.map((item) => {
-              const id = item._id || item.id;
-              return <SelectItem key={id} value={id}>{item.name} · {item.type}</SelectItem>;
-            })}
-          </SelectContent>
-        </Select>
-      </div>
+      {availableItems.length > 0 && (
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Select onValueChange={addAsset} value={SELECT_PLACEHOLDER}>
+            <SelectTrigger aria-label="Select catalog asset" className="w-full sm:max-w-md h-9 text-xs">
+              <SelectValue placeholder={isLoading ? "Loading…" : "Add equipment from catalog"} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={SELECT_PLACEHOLDER} disabled>
+                {isLoading ? "Loading…" : isError ? "Unable to load assets" : "Add equipment from catalog"}
+              </SelectItem>
+              {availableItems.map((item) => {
+                const id = item._id || item.id;
+                return <SelectItem key={id} value={id}>{item.name} · {item.type}</SelectItem>;
+              })}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
 
       {formData.assets?.length ? (
         <div className="space-y-2">
@@ -129,17 +128,17 @@ export default function TemplateAssetRequirements({ formData, setFormData }) {
         <p role="alert" className="text-xs text-rose-600">Unable to load the asset catalog. Try again before saving this template.</p>
       ) : catalog.length === 0 && !isLoading && (
         <p className="text-xs text-slate-500">
-          Add equipment in <Link to={PAGE_ROUTES.SETTINGS_ASSETS} className="font-medium text-indigo-600 underline">Settings → Assets</Link> first.
+          Add equipment in <Link to={`${PAGE_ROUTES.SETTINGS_ASSETS}?tab=catalog`} className="font-medium text-indigo-600 underline">Settings → Assets</Link> first.
         </p>
       )}
 
-      <div className="flex items-start justify-between gap-4 rounded-lg border border-amber-200 bg-amber-50/70 p-4">
-        <div className="space-y-1">
-          <Label htmlFor="allow-onboarding-without-stock" className="cursor-pointer text-sm font-medium text-slate-900">
-            Allow onboarding without available stock
+      <div className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 bg-slate-50/70 px-4 py-3">
+        <div>
+          <Label htmlFor="allow-onboarding-without-stock" className="cursor-pointer text-xs font-semibold text-slate-800">
+            Allow onboarding without stock
           </Label>
-          <p className="text-xs leading-relaxed text-slate-600">
-            When off, creating an employee from this template requires the requested equipment to be in stock.
+          <p className="text-[11px] text-slate-500 mt-0.5">
+            Skip stock availability check when hiring from this template.
           </p>
         </div>
         <Switch

@@ -2,7 +2,6 @@ import React from "react";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -12,9 +11,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sparkles, Plus, CheckCircle2, Clock } from "lucide-react";
 import { TASK_OWNER_ROLES } from "@/constants/onboardingTaskTypes";
 import TaskInputFieldConfig from "./TaskInputFieldConfig";
+
+const FIELD_LABEL = "text-xs font-medium text-slate-700";
+const CONTROL =
+  "h-10 text-sm bg-white border-slate-200 rounded-lg px-3.5 focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5 placeholder:text-slate-400 transition-colors w-full";
 
 export default function TemplateTaskEditor({
   open,
@@ -31,63 +33,50 @@ export default function TemplateTaskEditor({
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    e.stopPropagation();
     onSave();
   };
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-[640px] max-h-[88vh] flex flex-col p-0 gap-0">
+      <DialogContent className="sm:max-w-[600px] max-h-[88vh] flex flex-col p-0 gap-0 rounded-2xl overflow-hidden">
         <form onSubmit={handleSubmit} className="flex flex-col h-full overflow-hidden">
-          {/* Header */}
-          <DialogHeader className="p-5 border-b border-slate-100 bg-white shrink-0">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
-                <Sparkles className="w-4 h-4" />
-              </div>
-              <div>
-                <DialogTitle className="text-base font-bold text-slate-900 font-heading">
-                  {isEditing
-                    ? `Edit Activity #${editingTaskIndex + 1}: ${newTask.title || "Untitled"}`
-                    : "Add Onboarding Activity"}
-                </DialogTitle>
-                <DialogDescription className="text-xs text-slate-500 mt-0.5">
-                  Configure activity requirements, role ownership, due dates, and response input fields.
-                </DialogDescription>
-              </div>
-            </div>
+          <DialogHeader className="px-6 py-4 border-b border-slate-100 bg-white shrink-0">
+            <DialogTitle className="text-base font-semibold text-slate-900 font-heading">
+              {isEditing ? `Edit Task` : "Add Onboarding Task"}
+            </DialogTitle>
           </DialogHeader>
 
-          {/* Body / Scrollable Form Content */}
-          <div className="p-5 sm:p-6 overflow-y-auto space-y-4.5 bg-slate-50/30 flex-1">
-            {/* 1. Activity Title */}
+          <div className="p-6 overflow-y-auto space-y-5 bg-white flex-1">
+            {/* Title */}
             <div className="space-y-1.5">
-              <Label htmlFor="task-title" className="text-xs font-semibold text-slate-700">
-                Activity / Task Title <span className="text-rose-500">*</span>
+              <Label htmlFor="task-title" className={FIELD_LABEL}>
+                Title <span className="text-rose-500">*</span>
               </Label>
               <Input
                 id="task-title"
-                placeholder="e.g. Upload Signed Offer Letter, Confirm Bank Details, or Select Hardware"
+                placeholder="e.g. Upload Signed Offer Letter"
                 value={newTask.title}
                 onChange={(e) => onChange("title", e.target.value)}
                 required
-                className="h-10 text-xs sm:text-sm bg-white border-slate-200 rounded-lg px-3.5 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/10 placeholder:text-slate-400 transition-all shadow-2xs"
+                className={CONTROL}
               />
             </div>
 
-            {/* 2. Assigned Role & Due Offset Grid */}
+            {/* Owner & Due Days */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">
-                  Assigned Owner Role <span className="text-rose-500">*</span>
+                <Label className={FIELD_LABEL}>
+                  Owner <span className="text-rose-500">*</span>
                 </Label>
                 <Select
                   value={newTask.assignedRole}
                   onValueChange={(val) => onChange("assignedRole", val)}
                 >
-                  <SelectTrigger className="h-10 text-xs bg-white border-slate-200 rounded-lg px-3 focus:ring-2 focus:ring-indigo-600/10 focus:border-indigo-600 transition-all shadow-2xs w-full">
+                  <SelectTrigger className={CONTROL}>
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="text-xs">
+                  <SelectContent className="text-sm">
                     <SelectItem value={TASK_OWNER_ROLES.EMPLOYEE}>Employee (New Hire)</SelectItem>
                     <SelectItem value={TASK_OWNER_ROLES.MANAGER}>Manager / Team Lead</SelectItem>
                     <SelectItem value={TASK_OWNER_ROLES.HR_ADMIN}>HR Administrator</SelectItem>
@@ -96,9 +85,8 @@ export default function TemplateTaskEditor({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="task-due-offset" className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-indigo-500" />
-                  <span>Due Offset (Days from Hire)</span>
+                <Label htmlFor="task-due-offset" className={FIELD_LABEL}>
+                  Due (Days from Hire)
                 </Label>
                 <Input
                   id="task-due-offset"
@@ -107,27 +95,27 @@ export default function TemplateTaskEditor({
                   max="365"
                   value={newTask.deadline_days}
                   onChange={(e) => onChange("deadline_days", Math.max(1, parseInt(e.target.value) || 1))}
-                  className="h-10 text-xs bg-white border-slate-200 rounded-lg px-3.5 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/10 transition-all shadow-2xs"
+                  className={CONTROL}
                 />
               </div>
             </div>
 
-            {/* 3. Description / Guidance */}
+            {/* Instructions */}
             <div className="space-y-1.5">
-              <Label htmlFor="task-description" className="text-xs font-semibold text-slate-700">
-                Instructions / Guidance for the Assignee
+              <Label htmlFor="task-description" className={FIELD_LABEL}>
+                Instructions
               </Label>
               <Textarea
                 id="task-description"
-                placeholder="Provide instructions, helpful links, or guidance for completing this task..."
+                placeholder="Optional guidance for completing this task..."
                 value={newTask.description}
                 onChange={(e) => onChange("description", e.target.value)}
                 rows={2}
-                className="text-xs bg-white border-slate-200 rounded-lg p-3 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/10 placeholder:text-slate-400 transition-all shadow-2xs resize-none"
+                className="text-sm bg-white border-slate-200 rounded-lg p-3 focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5 placeholder:text-slate-400 transition-colors resize-none"
               />
             </div>
 
-            {/* 4. Input Field Selection & Configuration Section */}
+            {/* Input Configuration */}
             <TaskInputFieldConfig
               task={newTask}
               onChange={onChange}
@@ -137,8 +125,7 @@ export default function TemplateTaskEditor({
             />
           </div>
 
-          {/* Footer */}
-          <DialogFooter className="p-4 border-t border-slate-100 bg-white shrink-0 flex items-center justify-end gap-2.5">
+          <DialogFooter className="px-6 py-4 border-t border-slate-100 bg-white shrink-0 flex items-center justify-end gap-2.5">
             <Button
               type="button"
               variant="outline"
@@ -150,19 +137,9 @@ export default function TemplateTaskEditor({
             <Button
               type="submit"
               disabled={isUploadingTemplate || !newTask.title?.trim()}
-              className="h-9 px-4 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-xs cursor-pointer flex items-center gap-1.5"
+              className="h-9 px-4 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg shadow-xs cursor-pointer"
             >
-              {isEditing ? (
-                <>
-                  <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-                  <span>Save Activity Changes</span>
-                </>
-              ) : (
-                <>
-                  <Plus className="w-4 h-4" />
-                  <span>Add Activity to Template</span>
-                </>
-              )}
+              {isEditing ? "Save Changes" : "Add Task"}
             </Button>
           </DialogFooter>
         </form>

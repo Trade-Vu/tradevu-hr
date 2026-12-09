@@ -3,7 +3,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Layers, Briefcase, Building2 } from "lucide-react";
+import { Layers } from "lucide-react";
+
+const FIELD_LABEL_CLASS = "text-xs font-medium text-slate-700";
+const CONTROL_CLASS =
+  "h-10 text-sm bg-white border-slate-200 rounded-lg px-3.5 focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5 placeholder:text-slate-400 transition-colors w-full";
 
 export default function TemplateScopeSection({
   formData,
@@ -14,52 +18,43 @@ export default function TemplateScopeSection({
 }) {
   return (
     <div className="bg-white border border-slate-200/90 rounded-xl p-5 sm:p-6 shadow-2xs space-y-5">
-      <div className="flex items-start gap-3 pb-3 border-b border-slate-100">
-        <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0 mt-0.5">
+      <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+        <div className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 shrink-0">
           <Layers className="w-4 h-4" />
         </div>
-        <div>
-          <h2 className="text-sm font-semibold text-slate-900 tracking-tight font-heading">
-            Template Scope & Targeting Rules
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Configure generic onboarding tracks that apply to specific Employee Classes, Employment Types, or Departments.
-          </p>
-        </div>
+        <h2 className="text-sm font-semibold text-slate-900 tracking-tight font-heading">
+          Scope & Targeting
+        </h2>
       </div>
 
-      <div className="grid gap-4.5">
+      <div className="space-y-5">
         {/* Template Name */}
         <div className="space-y-1.5">
-          <Label htmlFor="template-name" className="text-xs font-semibold text-slate-700">
+          <Label htmlFor="template-name" className={FIELD_LABEL_CLASS}>
             Template Name <span className="text-rose-500">*</span>
           </Label>
           <Input
             id="template-name"
             value={formData.name}
             onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
-            placeholder="e.g., General Employee Onboarding, Engineering Track, or Intern Program"
+            placeholder="e.g. Engineering Onboarding"
             required
-            className="h-10 text-xs sm:text-sm bg-white border-slate-200 rounded-lg px-3.5 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/10 placeholder:text-slate-400 transition-all shadow-2xs"
+            className={CONTROL_CLASS}
           />
         </div>
 
         {/* 3-Column Targeting Dropdown Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
-          {/* Employee Class Targeting */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-slate-700 flex items-center gap-1.5 h-5">
-              <Layers className="w-3.5 h-3.5 text-indigo-500" />
-              <span>Employee Class</span>
-            </Label>
+            <Label className={FIELD_LABEL_CLASS}>Employee Class</Label>
             <Select
               value={formData.employeeClass}
               onValueChange={(val) => setFormData((prev) => ({ ...prev, employeeClass: val }))}
             >
-              <SelectTrigger className="h-10 text-xs bg-white border-slate-200 rounded-lg px-3 focus:ring-2 focus:ring-indigo-600/10 focus:border-indigo-600 transition-all shadow-2xs w-full">
+              <SelectTrigger className={CONTROL_CLASS}>
                 <SelectValue placeholder="All Employee Classes" />
               </SelectTrigger>
-              <SelectContent className="text-xs">
+              <SelectContent className="text-sm">
                 <SelectItem value="All Classes">All Employee Classes</SelectItem>
                 {resolvedEmployeeClasses.map((cls) => (
                   <SelectItem key={cls} value={cls}>
@@ -70,20 +65,16 @@ export default function TemplateScopeSection({
             </Select>
           </div>
 
-          {/* Employment Type Targeting */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-slate-700 flex items-center gap-1.5 h-5">
-              <Briefcase className="w-3.5 h-3.5 text-indigo-500" />
-              <span>Employment Type</span>
-            </Label>
+            <Label className={FIELD_LABEL_CLASS}>Employment Type</Label>
             <Select
               value={formData.employmentType}
               onValueChange={(val) => setFormData((prev) => ({ ...prev, employmentType: val }))}
             >
-              <SelectTrigger className="h-10 text-xs bg-white border-slate-200 rounded-lg px-3 focus:ring-2 focus:ring-indigo-600/10 focus:border-indigo-600 transition-all shadow-2xs w-full">
+              <SelectTrigger className={CONTROL_CLASS}>
                 <SelectValue placeholder="All Employment Types" />
               </SelectTrigger>
-              <SelectContent className="text-xs">
+              <SelectContent className="text-sm">
                 <SelectItem value="All Types">All Employment Types</SelectItem>
                 {resolvedEmploymentTypes.map((type) => (
                   <SelectItem key={type} value={type}>
@@ -94,12 +85,8 @@ export default function TemplateScopeSection({
             </Select>
           </div>
 
-          {/* Target Department */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-slate-700 flex items-center gap-1.5 h-5">
-              <Building2 className="w-3.5 h-3.5 text-indigo-500" />
-              <span>Department</span>
-            </Label>
+            <Label className={FIELD_LABEL_CLASS}>Department</Label>
             {departments.length > 0 ? (
               <Select
                 value={formData.department}
@@ -107,10 +94,10 @@ export default function TemplateScopeSection({
                   setFormData((prev) => ({ ...prev, department: val, role_type: val }))
                 }
               >
-                <SelectTrigger className="h-10 text-xs bg-white border-slate-200 rounded-lg px-3 focus:ring-2 focus:ring-indigo-600/10 focus:border-indigo-600 transition-all shadow-2xs w-full">
+                <SelectTrigger className={CONTROL_CLASS}>
                   <SelectValue placeholder="All Departments" />
                 </SelectTrigger>
-                <SelectContent className="text-xs">
+                <SelectContent className="text-sm">
                   <SelectItem value="All Departments">All Departments</SelectItem>
                   {departments.map((dept) => {
                     const deptName = typeof dept === "string" ? dept : dept.name;
@@ -129,8 +116,8 @@ export default function TemplateScopeSection({
                 onChange={(e) =>
                   setFormData((prev) => ({ ...prev, department: e.target.value, role_type: e.target.value }))
                 }
-                placeholder="e.g. All Departments"
-                className="h-10 text-xs bg-white border-slate-200 rounded-lg px-3.5 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/10 placeholder:text-slate-400 transition-all shadow-2xs"
+                placeholder="All Departments"
+                className={CONTROL_CLASS}
               />
             )}
           </div>
@@ -138,16 +125,16 @@ export default function TemplateScopeSection({
 
         {/* Description */}
         <div className="space-y-1.5">
-          <Label htmlFor="template-description" className="text-xs font-semibold text-slate-700">
+          <Label htmlFor="template-description" className={FIELD_LABEL_CLASS}>
             Description
           </Label>
           <Textarea
             id="template-description"
             value={formData.description}
             onChange={(e) => setFormData((prev) => ({ ...prev, description: e.target.value }))}
-            placeholder="Describe the scope, journey, or objectives for this onboarding track..."
+            placeholder="Optional description..."
             rows={3}
-            className="text-xs bg-white border-slate-200 rounded-lg p-3 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/10 placeholder:text-slate-400 transition-all shadow-2xs resize-none min-h-[76px]"
+            className="text-sm bg-white border-slate-200 rounded-lg p-3 focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5 placeholder:text-slate-400 transition-colors resize-none min-h-[84px]"
           />
         </div>
       </div>
