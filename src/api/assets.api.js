@@ -1,6 +1,22 @@
 import apiClient from './client';
 
 export const assetsApi = {
+  getCatalog: async (params = {}) => {
+    return apiClient.get('/assets/catalog', { params });
+  },
+
+  createCatalogItem: async (data) => {
+    return apiClient.post('/assets/catalog', data);
+  },
+
+  updateCatalogItem: async (id, data) => {
+    return apiClient.put(`/assets/catalog/${id}`, data);
+  },
+
+  deleteCatalogItem: async (id) => {
+    return apiClient.delete(`/assets/catalog/${id}`);
+  },
+
   getAssets: async (params = {}) => {
     return apiClient.get('/assets', { params });
   },

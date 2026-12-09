@@ -157,13 +157,16 @@ export default function Employees() {
       queryClient.invalidateQueries({ queryKey: ['paginatedEmployees'] });
       queryClient.invalidateQueries({ queryKey: ['allEmployees'] });
       queryKeys.tasks.invalidateAll(queryClient);
+      queryClient.invalidateQueries({ queryKey: queryKeys.assets.all });
       queryClient.invalidateQueries({ queryKey: ['documents'] });
       toast.success('Employee created and invitation email sent!');
       setShowAddForm(false);
       navigate(PAGE_ROUTES.EMPLOYEES);
     },
     onError: (error) => {
-      toast.error(error.message || 'Failed to create employee');
+      const backendMessage = error?.raw?.response?.data?.message || error?.response?.data?.message;
+      const message = backendMessage || error?.message || 'Failed to create employee';
+      toast.error(Array.isArray(message) ? message.join(', ') : message);
     }
   });
 
@@ -354,4 +357,3 @@ export default function Employees() {
     </motion.div>
   );
 }
-

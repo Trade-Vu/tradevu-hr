@@ -6,6 +6,7 @@ import TemplateScopeSection from "./TemplateScopeSection";
 import TemplateTaskItem from "./TemplateTaskItem";
 import TemplateTaskEditor from "./TemplateTaskEditor";
 import TemplateDocumentsSection from "./TemplateDocumentsSection";
+import TemplateAssetRequirements from "./TemplateAssetRequirements";
 import { useTemplateForm } from "./useTemplateForm";
 
 export default function TemplateForm({
@@ -61,6 +62,8 @@ export default function TemplateForm({
         resolvedEmploymentTypes={resolvedEmploymentTypes}
         departments={departments}
       />
+
+      <TemplateAssetRequirements formData={formData} setFormData={setFormData} />
 
       {/* 2. Tasks & Activities Section */}
       <div className="bg-white border border-slate-200/90 rounded-xl p-5 sm:p-6 shadow-2xs space-y-5">

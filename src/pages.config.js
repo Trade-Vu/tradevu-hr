@@ -88,6 +88,7 @@ import SettingsClasses from './pages/Settings/SettingsClasses';
 import SettingsLeaveTypes from './pages/SettingsLeaveTypes';
 import SettingsPublicHolidays from './pages/SettingsPublicHolidays';
 import SettingsStatutory from './pages/SettingsStatutory';
+import SettingsAssets from './pages/Settings/SettingsAssets';
 import CompanyLibrary from './pages/CompanyLibrary';
 import Surveys from './pages/Surveys';
 import TaskManager from './pages/TaskManager';
@@ -135,6 +136,7 @@ export const PAGES = {
 
     "Recruitment": Recruitment,
     "Settings": Settings,
+    "SettingsAssets": SettingsAssets,
     "SettingsCompanyLibrary": SettingsCompanyLibrary,
     "CompanyLibrary": CompanyLibrary,
     "SettingsApprovalWorkflows": SettingsApprovalWorkflows,

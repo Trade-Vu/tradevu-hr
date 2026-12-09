@@ -64,6 +64,11 @@ export default function Templates() {
         employeeClass: templateData.employeeClass || 'All Classes',
         employmentType: templateData.employmentType || 'All Types',
         requiredDocuments: templateData.required_documents || [],
+        assets: (templateData.assets || []).map((asset) => ({
+          catalogItemId: asset.catalogItemId,
+          quantity: Math.max(1, Math.floor(Number(asset.quantity) || 1)),
+        })),
+        allowOnboardingWithoutStock: Boolean(templateData.allowOnboardingWithoutStock),
         tasks: (templateData.tasks || []).map((t) => ({
           title: t.title,
           description: t.description,
@@ -103,6 +108,11 @@ export default function Templates() {
         employeeClass: data.employeeClass || 'All Classes',
         employmentType: data.employmentType || 'All Types',
         requiredDocuments: data.required_documents || [],
+        assets: (data.assets || []).map((asset) => ({
+          catalogItemId: asset.catalogItemId,
+          quantity: Math.max(1, Math.floor(Number(asset.quantity) || 1)),
+        })),
+        allowOnboardingWithoutStock: Boolean(data.allowOnboardingWithoutStock),
         tasks: (data.tasks || []).map((t) => ({
           title: t.title,
           description: t.description,

@@ -75,6 +75,7 @@ const BASE_ROUTES = {
 
   // Settings
   SETTINGS: '/settings',
+  SETTINGS_ASSETS: '/settingsassets',
   SETTINGS_APPROVAL_WORKFLOWS: '/settingsapprovalworkflows',
   SETTINGS_SHIFTS: '/settingsshifts',
   SETTINGS_DEPARTMENTS: '/settingsdepartments',

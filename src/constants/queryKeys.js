@@ -51,6 +51,7 @@ export const queryKeys = {
   assets: {
     all: ['assets'],
     list: () => ['assets', 'list'],
+    catalog: () => ['assets', 'catalog'],
     my: (employeeId) => ['assets', 'my', employeeId],
   },
   organization: {

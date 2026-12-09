@@ -24,18 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { format } from "date-fns";
 import { isAssetDisputed, isAssetConfirmed } from "./useAssetsManagement";
-
-const ASSET_ICONS = {
-  laptop: Laptop,
-  monitor: Monitor,
-  phone: Smartphone,
-  tablet: Tablet,
-  desktop: Laptop,
-  id_card: CreditCard,
-  modem: Wifi,
-  equipment: Cpu,
-  other: Layers,
-};
+import { ASSET_TYPES, getAssetTypeIcon } from "@/constants/assetTypes";
 
 export default function AssetInventoryList({
   assets = [],
@@ -88,13 +77,11 @@ export default function AssetInventoryList({
             </SelectTrigger>
             <SelectContent className="text-xs">
               <SelectItem value="all">All Types</SelectItem>
-              <SelectItem value="laptop">Laptops</SelectItem>
-              <SelectItem value="phone">Smartphones</SelectItem>
-              <SelectItem value="id_card">ID Cards</SelectItem>
-              <SelectItem value="modem">Modems / MiFi</SelectItem>
-              <SelectItem value="monitor">Monitors</SelectItem>
-              <SelectItem value="tablet">Tablets</SelectItem>
-              <SelectItem value="equipment">Work Tools</SelectItem>
+              {ASSET_TYPES.map((t) => (
+                <SelectItem key={t.value} value={t.value}>
+                  {t.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
 
@@ -129,7 +116,7 @@ export default function AssetInventoryList({
         ) : (
           <div className="divide-y divide-slate-100">
             {assets.map((asset) => {
-              const IconComponent = ASSET_ICONS[asset.type?.toLowerCase()] || Laptop;
+              const IconComponent = getAssetTypeIcon(asset.type);
               const isAssigned = asset.status === "assigned" && asset.assignedTo;
               const isDisputed = isAssetDisputed(asset);
               const isConfirmed = isAssetConfirmed(asset);

@@ -31,18 +31,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { format } from 'date-fns';
 import { useAuth } from '@/lib/AuthContext';
-
-const assetTypeIcons = {
-  laptop: Laptop,
-  phone: Smartphone,
-  monitor: Monitor,
-  tablet: Tablet,
-  desktop: Laptop,
-  id_card: CreditCard,
-  modem: Wifi,
-  equipment: Cpu,
-  other: Layers,
-};
+import { getAssetTypeIcon } from '@/constants/assetTypes';
 
 export default function AssetsTab({
   assets = [],
@@ -110,40 +99,18 @@ export default function AssetsTab({
   };
 
   const statMetrics = [
+    { title: 'Assigned', value: totalCount, icon: Laptop },
+    { title: 'Confirmed', value: confirmedCount, icon: CheckCircle2 },
     {
-      title: 'Assigned Assets',
-      value: `${totalCount} Total`,
-      subtext: 'Hardware & gear issued to you',
-      icon: Laptop,
-      trend: `${totalCount} Registered`,
-      badgeColor: 'bg-blue-50 text-blue-700 border-blue-200/60',
-    },
-    {
-      title: 'Confirmed & In Use',
-      value: `${confirmedCount} Verified`,
-      subtext: 'Receipt confirmed by employee',
-      icon: CheckCircle2,
-      trend: `${Math.round((confirmedCount / (totalCount || 1)) * 100)}% Accepted`,
-      badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200/60',
-    },
-    {
-      title: 'Pending / In Review',
-      value: `${pendingCount + disputedCount} Items`,
-      subtext: disputedCount > 0 ? `${disputedCount} flagged for HR review` : 'Receipt sign-off needed',
+      title: disputedCount > 0 ? 'Flagged' : 'Pending',
+      value: pendingCount + disputedCount,
       icon: disputedCount > 0 ? AlertTriangle : Clock,
-      trend: disputedCount > 0 ? `${disputedCount} Disputed` : pendingCount > 0 ? 'Action Required' : 'All Verified',
-      badgeColor:
-        disputedCount > 0
-          ? 'bg-rose-50 text-rose-700 border-rose-200/60'
-          : pendingCount > 0
-          ? 'bg-amber-50 text-amber-700 border-amber-200/60'
-          : 'bg-slate-50 text-slate-700 border-slate-200/60',
     },
   ];
 
   return (
     <div className="space-y-6">
-      {/* 1. Spotlight Metrics Grid */}
+      {/* Metrics Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
         {statMetrics.map((item, idx) => {
           const Icon = item.icon;
@@ -157,90 +124,70 @@ export default function AssetsTab({
               >
                 <div className="flex items-center justify-between mb-3">
                   <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-700 group-hover:bg-slate-900 group-hover:text-white transition-colors">
-                    <Icon className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+                    <Icon className="w-4 h-4" />
                   </div>
                   <ArrowUpRight className="w-4 h-4 text-slate-300 group-hover:text-slate-600 transition-colors" />
                 </div>
 
-                <div>
-                  <p className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">
-                    {item.title}
-                  </p>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 font-heading">
-                      {item.value}
-                    </span>
-                  </div>
-                  <div className="mt-2.5 flex items-center justify-between text-xs pt-2 border-t border-slate-100">
-                    <span className="text-slate-500 truncate max-w-[130px] sm:max-w-none">
-                      {item.subtext}
-                    </span>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium border shrink-0 ${item.badgeColor}`}>
-                      {item.trend}
-                    </span>
-                  </div>
-                </div>
+                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">
+                  {item.title}
+                </p>
+                <span className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 font-heading">
+                  {item.value}
+                </span>
               </CardSpotlight>
             </div>
           );
         })}
       </div>
 
-      {/* 2. Action Required / Disputed Banners */}
+      {/* Banners */}
       {disputedCount > 0 && (
-        <div className="p-4 rounded-xl bg-rose-50/80 border border-rose-200/90 flex items-start gap-3 shadow-2xs">
-          <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-          <div className="text-xs text-rose-950">
-            <p className="font-semibold text-sm">Disputed Asset Flagged for HR Review</p>
-            <p className="mt-0.5 text-rose-800">
-              You have {disputedCount} asset record{disputedCount > 1 ? 's' : ''} flagged for review. The asset remains allocated to your profile while HR investigates and contacts you for reconciliation.
-            </p>
-          </div>
+        <div className="p-3.5 rounded-xl bg-rose-50/80 border border-rose-200/90 flex items-center gap-2.5 text-xs text-rose-900">
+          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+          <span>
+            <strong>{disputedCount}</strong> {disputedCount === 1 ? 'asset is' : 'assets are'} flagged for HR review.
+          </span>
         </div>
       )}
 
       {pendingCount > 0 && (
-        <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200/80 flex items-start gap-3 shadow-2xs">
-          <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-          <div className="text-xs text-amber-950">
-            <p className="font-semibold text-sm">Action Required: Confirm Assigned Hardware</p>
-            <p className="mt-0.5 text-amber-800">
-              You have {pendingCount} assigned asset{pendingCount > 1 ? 's' : ''} awaiting receipt confirmation. Please inspect your equipment serial numbers and click &ldquo;Confirm Receipt&rdquo; or &ldquo;Dispute Record&rdquo; if there is an issue.
-            </p>
-          </div>
+        <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 flex items-center gap-2.5 text-xs text-amber-900">
+          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+          <span>
+            <strong>{pendingCount}</strong> {pendingCount === 1 ? 'asset awaits' : 'assets await'} your confirmation.
+          </span>
         </div>
       )}
 
-      {/* 3. Main Hardware Card Container */}
+      {/* Assigned Assets */}
       <div className="flex flex-col overflow-hidden bg-white border shadow-xs rounded-xl border-slate-200/80">
-        <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base sm:text-lg font-semibold tracking-tight text-slate-900 font-heading flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-indigo-600" />
-              <span>Assigned Company Assets</span>
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Workstation laptops, mobile devices, ID cards, modems, and gear provisioned during onboarding and active employment
-            </p>
-          </div>
+        <div className="p-4 sm:p-5 border-b border-slate-100">
+          <h2 className="text-base font-semibold tracking-tight text-slate-900 font-heading flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-indigo-600" />
+            <span>Assigned Assets</span>
+          </h2>
         </div>
 
         <div className="p-4 sm:p-6">
           {assets.length === 0 ? (
-            <div className="py-16 text-center">
-              <div className="w-14 h-14 mx-auto mb-3.5 rounded-2xl bg-slate-50 border border-slate-200/60 flex items-center justify-center text-slate-400">
-                <Laptop className="w-7 h-7" />
+            <div className="py-12 text-center">
+              <div className="w-12 h-12 mx-auto mb-3 rounded-xl bg-slate-50 border border-slate-200/60 flex items-center justify-center text-slate-400">
+                <Laptop className="w-6 h-6" />
               </div>
-              <h4 className="text-sm font-semibold text-slate-800 font-heading">No Assets Issued Yet</h4>
-              <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
-                You currently do not have any company assets assigned to your profile. Hardware provisioned during onboarding or active employment will be displayed here for receipt verification.
+              <h4 className="text-sm font-semibold text-slate-800 font-heading">No assets assigned</h4>
+              <p className="text-xs text-slate-500 mt-1">
+                Assigned equipment will appear here.
               </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {assets.map((asset) => {
-                const typeKey = (asset.asset_type || asset.type || 'other').toLowerCase();
-                const IconComponent = assetTypeIcons[typeKey] || Laptop;
+                const catalogAsset = asset.catalogItem || asset.asset ||
+                  (typeof asset.catalogItemId === 'object' ? asset.catalogItemId : asset);
+                const assetType = asset.asset_type || asset.type || catalogAsset.type || 'Asset';
+                const typeKey = assetType.toLowerCase();
+                const IconComponent = getAssetTypeIcon(typeKey);
 
                 const isDisputed = Boolean(
                   asset.confirmation_status === 'disputed' ||
@@ -276,15 +223,15 @@ export default function AssetsTab({
                         </div>
                         <div className="min-w-0 flex-1">
                           <h4 className="text-sm font-bold text-slate-900 truncate font-heading">
-                            {asset.asset_name || asset.name || 'Company Asset'}
+                            {asset.asset_name || asset.name || catalogAsset.name || 'Company Asset'}
                           </h4>
                           <div className="flex items-center gap-2 mt-0.5">
                             <span className="text-xs text-slate-500 capitalize">
-                              {asset.asset_type || asset.type || 'Asset'}
+                              {assetType}
                             </span>
-                            {asset.model && (
+                            {(asset.model || catalogAsset.model) && (
                               <span className="text-[11px] font-medium text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
-                                Model: {asset.model}
+                                Model: {asset.model || catalogAsset.model}
                               </span>
                             )}
                           </div>
@@ -313,7 +260,7 @@ export default function AssetsTab({
                       <div>
                         <span className="text-[11px] text-slate-400 block font-medium">Identifier / Serial No</span>
                         <span className="font-mono bg-slate-100 px-2 py-0.5 rounded text-slate-800 text-[11px] font-medium inline-block mt-0.5">
-                          {asset.serial_number || asset.serialNumber || 'N/A'}
+                          {asset.serial_number || asset.serialNumber || catalogAsset.serialNumber || 'N/A'}
                         </span>
                       </div>
 
@@ -324,11 +271,11 @@ export default function AssetsTab({
                         </span>
                       </div>
 
-                      {asset.specifications && (
+                      {(asset.specifications || catalogAsset.specifications) && (
                         <div className="col-span-2">
                           <span className="text-[11px] text-slate-400 block font-medium">Specifications</span>
                           <span className="text-slate-700 font-medium leading-relaxed block mt-0.5">
-                            {asset.specifications}
+                            {asset.specifications || catalogAsset.specifications}
                           </span>
                         </div>
                       )}

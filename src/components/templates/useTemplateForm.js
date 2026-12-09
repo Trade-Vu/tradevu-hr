@@ -55,6 +55,12 @@ const normalizeTasks = (tasks = []) =>
     isUploadRequired: Boolean(t.isUploadRequired),
   }));
 
+const normalizeAssetRequirements = (assets) =>
+  (Array.isArray(assets) ? assets : []).map((asset) => ({
+    catalogItemId: asset.catalogItemId || asset.catalogItem?._id || asset.catalogItem?.id || "",
+    quantity: Math.max(1, Math.floor(Number(asset.quantity) || 1)),
+  })).filter((asset) => asset.catalogItemId);
+
 export function useTemplateForm({ initialData, onSubmit, orgData }) {
   const taskEditorRef = useRef(null);
 
@@ -77,6 +83,8 @@ export function useTemplateForm({ initialData, onSubmit, orgData }) {
     employmentType: initialData?.employmentType || "All Types",
     tasks: normalizeTasks(initialData?.tasks),
     required_documents: initialData?.requiredDocuments || initialData?.required_documents || [],
+    assets: normalizeAssetRequirements(initialData?.assets),
+    allowOnboardingWithoutStock: Boolean(initialData?.allowOnboardingWithoutStock),
   });
 
   useEffect(() => {
@@ -90,6 +98,8 @@ export function useTemplateForm({ initialData, onSubmit, orgData }) {
         employmentType: initialData.employmentType || "All Types",
         tasks: normalizeTasks(initialData.tasks),
         required_documents: initialData.requiredDocuments || initialData.required_documents || [],
+        assets: normalizeAssetRequirements(initialData.assets),
+        allowOnboardingWithoutStock: Boolean(initialData.allowOnboardingWithoutStock),
       });
     }
   }, [initialData]);
@@ -279,8 +289,17 @@ export function useTemplateForm({ initialData, onSubmit, orgData }) {
       toast.error("Please enter a template name");
       return;
     }
+    const assets = (formData.assets || []).map((asset) => ({
+      ...asset,
+      quantity: Number(asset.quantity),
+    }));
+    if (assets.some((asset) => !Number.isInteger(asset.quantity) || asset.quantity < 1)) {
+      toast.error("Asset quantities must be whole numbers greater than zero.");
+      return;
+    }
     onSubmit({
       ...formData,
+      assets,
       department: (formData.department || "").trim() || "All Departments",
       role_type: (formData.department || "").trim() || "All Departments",
     });

@@ -11,10 +11,18 @@ import {
   Calendar,
   ShieldCheck,
   ChevronRight,
+  Laptop,
 } from "lucide-react";
 import { PAGE_ROUTES } from "@/constants/pageRoutes";
 
 const SETTINGS_SECTIONS = [
+  {
+    title: "Asset Catalog",
+    description: "Manage the equipment catalog, descriptions, and available stock used for onboarding.",
+    url: PAGE_ROUTES.SETTINGS_ASSETS,
+    icon: Laptop,
+    color: "text-cyan-700 bg-cyan-50 border-cyan-200",
+  },
   {
     title: "Library",
     description: "Manage folders, upload company templates/policies, and configure attribute-based access rules.",

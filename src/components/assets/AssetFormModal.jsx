@@ -13,6 +13,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { ASSET_TYPES } from "@/constants/assetTypes";
 
 export default function AssetFormModal({
   open,
@@ -72,13 +73,11 @@ export default function AssetFormModal({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="text-xs">
-                  <SelectItem value="laptop">Laptop</SelectItem>
-                  <SelectItem value="phone">Smartphone</SelectItem>
-                  <SelectItem value="id_card">ID Badge / Access Card</SelectItem>
-                  <SelectItem value="modem">Modem / MiFi / Hotspot</SelectItem>
-                  <SelectItem value="monitor">External Monitor</SelectItem>
-                  <SelectItem value="tablet">Tablet / iPad</SelectItem>
-                  <SelectItem value="equipment">Work Tool / Other Gear</SelectItem>
+                  {ASSET_TYPES.map((t) => (
+                    <SelectItem key={t.value} value={t.value}>
+                      {t.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

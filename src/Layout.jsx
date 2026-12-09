@@ -96,6 +96,7 @@ const employeeNavigation = [
       { title: "Overview", url: PAGE_ROUTES.EMPLOYEE_SELF_SERVICE, icon: LayoutDashboard },
       { title: "My Profile", url: `${PAGE_ROUTES.EMPLOYEE_SELF_SERVICE}?tab=profile`, icon: User },
       { title: "My Tasks", url: PAGE_ROUTES.TASK_MANAGER, icon: CheckSquare },
+      { title: "My Assets", url: `${PAGE_ROUTES.EMPLOYEE_SELF_SERVICE}?tab=assets`, icon: Laptop },
     ].filter(Boolean)
   },
   {
@@ -293,6 +294,7 @@ function LayoutInner({ children }) {
         isParent: true,
         children: [
           { title: "General Settings", url: PAGE_ROUTES.SETTINGS, icon: Settings },
+          { title: "Asset Catalog", url: PAGE_ROUTES.SETTINGS_ASSETS, icon: Laptop },
           { title: "Library", url: PAGE_ROUTES.SETTINGS_COMPANY_LIBRARY, icon: FolderArchive },
           { title: "Approval Workflows", url: PAGE_ROUTES.SETTINGS_APPROVAL_WORKFLOWS, icon: CheckCircle },
           { title: "Work Shifts", url: PAGE_ROUTES.SETTINGS_SHIFTS, icon: Clock },
