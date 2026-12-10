@@ -31,7 +31,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Card, CardContent } from '../ui/card';
 
 const getLeaveTypeName = (request) => {
   const leaveType = request.leave_type || request.leaveTypeId?.name || 'Leave';
@@ -253,73 +253,80 @@ export default function MyLeaveRequests({ requests = [], onCancel, safeDate = (d
   const [selectedRequest, setSelectedRequest] = useState(null);
 
   return (
-    <Card className="border-slate-200">
-      <CardHeader className="flex flex-row items-center justify-between gap-4 border-b border-slate-200">
-        <CardTitle>My Leave Requests</CardTitle>
+    <Card className="border-slate-200/80 shadow-xs rounded-2xl overflow-hidden bg-white">
+      <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-4">
+        <div>
+          <h3 className="text-base sm:text-lg font-semibold text-slate-900 font-heading">
+            My Leave Requests
+          </h3>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Track your submitted leave requests and approval progress
+          </p>
+        </div>
         {requests.length > 0 && (
           <ToggleGroup
             type="single"
             value={view}
             onValueChange={(value) => value && setView(value)}
             aria-label="Choose leave request view"
-            className="shrink-0"
+            className="shrink-0 bg-slate-100/90 p-0.5 rounded-lg border border-slate-200/70"
           >
-            <ToggleGroupItem value="table" aria-label="Table view" title="Table view">
-              <List className="w-4 h-4" />
+            <ToggleGroupItem value="table" aria-label="Table view" title="Table view" className="h-7 w-7 p-0 rounded-md cursor-pointer">
+              <List className="w-3.5 h-3.5" />
             </ToggleGroupItem>
-            <ToggleGroupItem value="cards" aria-label="Card view" title="Card view">
-              <LayoutGrid className="w-4 h-4" />
+            <ToggleGroupItem value="cards" aria-label="Card view" title="Card view" className="h-7 w-7 p-0 rounded-md cursor-pointer">
+              <LayoutGrid className="w-3.5 h-3.5" />
             </ToggleGroupItem>
           </ToggleGroup>
         )}
-      </CardHeader>
+      </div>
       <CardContent className="p-0">
         {requests.length === 0 ? (
-          <div className="flex flex-col items-center px-6 py-12 text-center">
-            <div className="mb-4 flex size-12 items-center justify-center rounded-xl bg-muted">
-              <Plane className="size-6 text-muted-foreground" />
+          <div className="flex flex-col items-center px-6 py-14 text-center">
+            <div className="mb-3 flex w-11 h-11 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+              <Plane className="w-5 h-5" />
             </div>
-            <p className="font-medium">No leave requests yet</p>
-            <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+            <p className="text-sm font-semibold text-slate-900">No leave requests yet</p>
+            <p className="mt-1 max-w-sm text-xs text-slate-500">
               Your submitted requests and their approval status will appear here.
             </p>
           </div>
         ) : view === 'table' ? (
           <Table className="min-w-[640px]">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="pl-6">Leave type</TableHead>
-                <TableHead>Dates</TableHead>
-                <TableHead>Days</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="pr-6 text-right">Actions</TableHead>
+            <TableHeader className="bg-slate-50/70">
+              <TableRow className="border-slate-100 hover:bg-transparent">
+                <TableHead className="pl-6 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Leave type</TableHead>
+                <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Dates</TableHead>
+                <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Days</TableHead>
+                <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Status</TableHead>
+                <TableHead className="pr-6 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {requests.map((request) => (
-                <TableRow key={request.id || request._id}>
+                <TableRow key={request.id || request._id} className="border-slate-100 hover:bg-slate-50/50 transition-colors">
                   <TableCell className="pl-6">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium capitalize">{getLeaveTypeName(request)}</span>
-                      {request.isAnnualPlan && <Badge variant="outline" className="text-[10px]">Annual Plan</Badge>}
-                      {request.isPastLeave && <Badge variant="outline" className="text-[10px]">Past Leave</Badge>}
+                      <span className="text-xs sm:text-sm font-medium capitalize text-slate-900">{getLeaveTypeName(request)}</span>
+                      {request.isAnnualPlan && <Badge variant="outline" className="text-[10px] border-indigo-200 bg-indigo-50 text-indigo-700">Annual Plan</Badge>}
+                      {request.isPastLeave && <Badge variant="outline" className="text-[10px] border-amber-200 bg-amber-50 text-amber-700">Past Leave</Badge>}
                     </div>
                   </TableCell>
-                  <TableCell className="min-w-48 text-muted-foreground">
+                  <TableCell className="min-w-48 text-xs sm:text-sm text-slate-600">
                     {getRequestDates(request, safeDate)}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-xs sm:text-sm font-medium text-slate-800 tabular-nums">
                     {request.total_days ?? request.totalDays ?? 0}
-                    {request.isHalfDay && <span className="ml-1 text-xs text-muted-foreground">Half day</span>}
+                    {request.isHalfDay && <span className="ml-1 text-xs font-normal text-slate-500">Half day</span>}
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline" className={getLeaveStatusBadgeClass(request.status)}>
+                    <Badge variant="outline" className={`text-[11px] font-medium ${getLeaveStatusBadgeClass(request.status)}`}>
                       {formatLeaveStatus(request.status)}
                     </Badge>
                   </TableCell>
                   <TableCell className="pr-6">
                     <div className="flex justify-end gap-2">
-                      <Button size="sm" variant="outline" onClick={() => setSelectedRequest(request)}>
+                      <Button size="sm" variant="outline" className="h-8 px-3 text-xs rounded-lg border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer" onClick={() => setSelectedRequest(request)}>
                         View more
                       </Button>
                       <CancelRequestButton request={request} onCancel={onCancel} />

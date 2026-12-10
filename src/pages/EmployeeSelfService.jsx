@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, Navigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { User, ArrowLeft, LayoutDashboard } from "lucide-react";
+import { User } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { payrollApi } from "@/api";
@@ -20,7 +20,6 @@ import PayslipsTab from "@/components/employee-self-service/tabs/PayslipsTab";
 import AssetsTab from "@/components/employee-self-service/tabs/AssetsTab";
 import DocumentsTab from "@/components/employee-self-service/tabs/DocumentsTab";
 import JobHistoryTab from "@/components/employee-self-service/tabs/JobHistoryTab";
-import OnboardingTab from "@/components/employee-self-service/tabs/OnboardingTab";
 
 const itemVariants = {
   hidden: { y: 20, opacity: 0 },
@@ -33,7 +32,7 @@ export default function EmployeeSelfService() {
   const { user, isLoadingAuth } = useAuth();
   const service = useEmployeeSelfService();
 
-  const dossierTabs = ["profile", "onboarding", "documents", "payslips", "assets", "job-history"];
+  const dossierTabs = ["profile", "documents", "payslips", "assets", "job-history"];
   const validTabs = ["overview", ...dossierTabs];
 
   const tabParam = searchParams.get("tab");
@@ -56,6 +55,10 @@ export default function EmployeeSelfService() {
       navigate(PAGE_ROUTES.ATTENDANCE, { replace: true });
       return;
     }
+    if (current === "onboarding") {
+      navigate(PAGE_ROUTES.TASK_MANAGER, { replace: true });
+      return;
+    }
     if (current && validTabs.includes(current) && current !== activeTab) {
       setActiveTab(current);
     } else if (!current && activeTab !== "overview") {
@@ -74,6 +77,10 @@ export default function EmployeeSelfService() {
     }
     if (newTab === "attendance") {
       navigate(PAGE_ROUTES.ATTENDANCE);
+      return;
+    }
+    if (newTab === "onboarding") {
+      navigate(PAGE_ROUTES.TASK_MANAGER);
       return;
     }
 
@@ -198,39 +205,47 @@ export default function EmployeeSelfService() {
     return !isConfirmed && !isDisputed;
   }).length;
 
+  const isOverview = activeTab === "overview";
+  const isAssetsPage = activeTab === "assets";
+
   return (
-    <div className="relative min-h-screen p-8 -m-4 md:-m-8">
-      <motion.div className="mx-auto space-y-8 max-w-7xl" initial="hidden" animate="visible">
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8 font-sans text-slate-900">
+      <motion.div className="space-y-6" initial="hidden" animate="visible">
+        {isOverview && (
+          <>
+            <motion.div variants={itemVariants}>
+              <EmployeeDashboardHeader
+                user={user}
+                employee={employee}
+                pendingTasksCount={service.pendingTasksCount}
+                isDraft={isDraft}
+                isPendingApproval={isPendingApproval}
+                onNavigateTab={handleTabChange}
+              />
+            </motion.div>
+            <EmployeeSelfServiceAlerts
+              pendingTasksCount={service.pendingTasksCount}
+              hideBanner={service.hideBanner}
+              isDraft={isDraft}
+              hasBeenRejected={Boolean(rejectionRecord)}
+              rejectionReason={rejectionRecord?.reason}
+              isPendingApproval={isPendingApproval}
+              hasOnboardingTasks={service.pendingTasksCount > 0}
+              isSubmittingProfile={service.submitProfileMutation.isPending}
+              isCompletingTasks={service.completeAllMutation.isPending}
+              onRemindLater={service.handleRemindLater}
+              onViewTasks={() => navigate(PAGE_ROUTES.TASK_MANAGER)}
+              onCompleteAll={service.handleCompleteAll}
+              onSubmitForReview={submitForReview}
+              onOpenOnboarding={() => navigate(PAGE_ROUTES.TASK_MANAGER)}
+              notifications={service.dashboardNotifications}
+              onDismissNotification={(id) => service.markNotificationReadMutation.mutate(id)}
+            />
+          </>
+        )}
+
         <motion.div variants={itemVariants}>
-          <EmployeeDashboardHeader
-            user={user}
-            employee={employee}
-            pendingTasksCount={service.pendingTasksCount}
-            isDraft={isDraft}
-            isPendingApproval={isPendingApproval}
-            onNavigateTab={handleTabChange}
-          />
-        </motion.div>
-        <EmployeeSelfServiceAlerts
-          pendingTasksCount={service.pendingTasksCount}
-          hideBanner={service.hideBanner}
-          isDraft={isDraft}
-          hasBeenRejected={Boolean(rejectionRecord)}
-          rejectionReason={rejectionRecord?.reason}
-          isPendingApproval={isPendingApproval}
-          hasOnboardingTasks={service.pendingTasksCount > 0}
-          isSubmittingProfile={service.submitProfileMutation.isPending}
-          isCompletingTasks={service.completeAllMutation.isPending}
-          onRemindLater={service.handleRemindLater}
-          onViewTasks={() => navigate(PAGE_ROUTES.TASK_MANAGER)}
-          onCompleteAll={service.handleCompleteAll}
-          onSubmitForReview={submitForReview}
-          onOpenOnboarding={() => handleTabChange("onboarding")}
-          notifications={service.dashboardNotifications}
-          onDismissNotification={(id) => service.markNotificationReadMutation.mutate(id)}
-        />
-        <motion.div variants={itemVariants}>
-          {activeTab === "overview" ? (
+          {isOverview ? (
             <OverviewTab
               employee={employee}
               totalLeaveRemaining={totalLeaveRemaining}
@@ -244,41 +259,63 @@ export default function EmployeeSelfService() {
               onDownloadPayslip={downloadPayslip}
               isLoading={isLoadingEmployee}
             />
-          ) : (
+          ) : isAssetsPage ? (
             <div className="space-y-6">
-              {/* Dossier Header */}
-              <div className="flex flex-col justify-between gap-4 p-4 bg-white border shadow-xs sm:flex-row sm:items-center sm:p-5 rounded-2xl border-slate-200/70">
+              <header className="flex flex-col gap-4 border-b border-slate-200/80 pb-5 md:flex-row md:items-center md:justify-between">
                 <div>
-                  <button
-                    onClick={() => handleTabChange("overview")}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors mb-2 cursor-pointer group"
-                  >
-                    <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
-                    <span>Back to Overview Dashboard</span>
-                  </button>
-                  <h2 className="text-xl font-bold tracking-tight sm:text-2xl font-heading text-slate-900">
-                    My Profile & Records
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                    Manage your personal information, employment documents, payslips, and company assets.
+                  <h1 className="font-heading text-2xl font-bold tracking-tight text-slate-900">
+                    My Assets
+                  </h1>
+                  <p className="mt-1 text-xs sm:text-sm text-slate-500">
+                    View company equipment assigned to you, confirm receipt, or report any discrepancies.
                   </p>
                 </div>
+              </header>
 
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleTabChange("overview")}
-                    className="text-xs h-9 rounded-lg border-slate-200 text-slate-700 hover:bg-slate-50 gap-1.5 font-medium cursor-pointer"
-                  >
-                    <LayoutDashboard className="w-3.5 h-3.5 text-slate-500" />
-                    <span>Dashboard</span>
-                  </Button>
+              <AssetsTab
+                assets={service.assets}
+                onConfirmAsset={service.confirmAssetMutation.mutateAsync}
+                isConfirming={service.confirmAssetMutation.isPending}
+                onDisputeAsset={service.disputeAssetMutation.mutateAsync}
+                isDisputing={service.disputeAssetMutation.isPending}
+              />
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <header className="flex flex-col gap-4 border-b border-slate-200/80 pb-5 md:flex-row md:items-center md:justify-between">
+                <div>
+                  <h1 className="font-heading text-2xl font-bold tracking-tight text-slate-900">
+                    My Profile
+                  </h1>
+                  <p className="mt-1 text-xs sm:text-sm text-slate-500">
+                    Manage your personal details, employment documents, payslips, and job history.
+                  </p>
                 </div>
-              </div>
+              </header>
+
+              {(isDraft || isPendingApproval || Boolean(rejectionRecord)) && (
+                <EmployeeSelfServiceAlerts
+                  pendingTasksCount={service.pendingTasksCount}
+                  hideBanner={service.hideBanner}
+                  isDraft={isDraft}
+                  hasBeenRejected={Boolean(rejectionRecord)}
+                  rejectionReason={rejectionRecord?.reason}
+                  isPendingApproval={isPendingApproval}
+                  hasOnboardingTasks={service.pendingTasksCount > 0}
+                  isSubmittingProfile={service.submitProfileMutation.isPending}
+                  isCompletingTasks={service.completeAllMutation.isPending}
+                  onRemindLater={service.handleRemindLater}
+                  onViewTasks={() => navigate(PAGE_ROUTES.TASK_MANAGER)}
+                  onCompleteAll={service.handleCompleteAll}
+                  onSubmitForReview={submitForReview}
+                  onOpenOnboarding={() => navigate(PAGE_ROUTES.TASK_MANAGER)}
+                  notifications={[]}
+                  onDismissNotification={(id) => service.markNotificationReadMutation.mutate(id)}
+                />
+              )}
 
               {/* Proactive Pending Asset Confirmation Prompt */}
-              {pendingAssetsCount > 0 && activeTab !== "assets" && (
+              {pendingAssetsCount > 0 && (
                 <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="text-xs text-amber-900">
                     <span className="font-semibold">Action Required:</span> You have{" "}
@@ -296,7 +333,7 @@ export default function EmployeeSelfService() {
                 </div>
               )}
 
-              {/* Dossier Tabs */}
+              {/* Profile Tabs */}
               <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
                 <div className="overflow-x-auto hidden-scrollbar">
                   <EmployeeSelfServiceTabs />
@@ -322,19 +359,6 @@ export default function EmployeeSelfService() {
                   />
                 </TabsContent>
 
-                <TabsContent value="onboarding" className="mt-0 outline-none">
-                  <OnboardingTab
-                    tasks={service.myTasks}
-                    pendingTasksCount={service.pendingTasksCount}
-                    pendingAssetsCount={pendingAssetsCount}
-                    onOpenAssetsTab={() => handleTabChange("assets")}
-                    isCompleting={service.completeAllMutation.isPending}
-                    onCompleteAll={service.handleCompleteAll}
-                    onOpenTaskManager={() => navigate(PAGE_ROUTES.TASK_MANAGER)}
-                    onToggleTask={service.toggleTaskMutation.mutate}
-                  />
-                </TabsContent>
-
                 <TabsContent value="documents" className="mt-0 outline-none">
                   <DocumentsTab
                     documents={documents}
@@ -356,16 +380,6 @@ export default function EmployeeSelfService() {
                     payrolls={service.payrolls}
                     isDownloading={isGeneratingPdf}
                     onDownload={downloadPayslip}
-                  />
-                </TabsContent>
-
-                <TabsContent value="assets" className="mt-0 outline-none">
-                  <AssetsTab
-                    assets={service.assets}
-                    onConfirmAsset={service.confirmAssetMutation.mutateAsync}
-                    isConfirming={service.confirmAssetMutation.isPending}
-                    onDisputeAsset={service.disputeAssetMutation.mutateAsync}
-                    isDisputing={service.disputeAssetMutation.isPending}
                   />
                 </TabsContent>
 

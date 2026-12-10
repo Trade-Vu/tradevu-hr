@@ -2,25 +2,30 @@ import React from 'react';
 import { Calendar } from 'lucide-react';
 import { PAGE_ROUTES } from '@/constants/pageRoutes';
 import { Card, CardContent } from '@/components/ui/card';
+import { CardSpotlight } from '@/components/ui/card-spotlight';
 import { Button } from '@/components/ui/button';
 
 export default function LeaveBalances({ leaveBalances = [], leaveTypes = [], isAdmin = false }) {
   if (isAdmin) {
     if (leaveTypes.length === 0) {
       return (
-        <Card className="border-slate-200">
-          <CardContent className="flex flex-col items-center justify-center p-8 text-center">
-            <Calendar className="w-12 h-12 mb-4 text-slate-300" />
-            <p className="text-lg font-medium text-slate-700">No Leave Types Configured</p>
-            <p className="max-w-md mx-auto mt-2 text-sm text-slate-500">
-              You haven't defined any leave types for your organization yet. Leave balances cannot be initialized until leave types are created.
+        <Card className="border-slate-200/80 shadow-none rounded-xl bg-white">
+          <CardContent className="flex flex-col items-center justify-center p-10 text-center">
+            <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 mb-3">
+              <Calendar className="w-4 h-4" />
+            </div>
+            <p className="text-sm font-medium text-slate-900">No leave types configured</p>
+            <p className="max-w-md mx-auto mt-1 text-xs text-slate-500">
+              Define leave types in Settings to initialize employee leave balances.
             </p>
             <Button
               variant="outline"
-              className="mt-6"
-              onClick={() => { window.location.href = PAGE_ROUTES.SETTINGS_LEAVE_TYPES || PAGE_ROUTES.SETTINGS; }}
+              className="mt-4 h-8 px-3 text-xs font-medium rounded-lg border-slate-200 cursor-pointer"
+              onClick={() => {
+                window.location.href = PAGE_ROUTES.SETTINGS_LEAVE_TYPES || PAGE_ROUTES.SETTINGS;
+              }}
             >
-              Configure Leave Types in Settings
+              Configure Leave Types
             </Button>
           </CardContent>
         </Card>
@@ -28,30 +33,46 @@ export default function LeaveBalances({ leaveBalances = [], leaveTypes = [], isA
     }
 
     return (
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        {leaveTypes.map((type) => (
-          <Card key={type.id || type._id} className="border-slate-200 bg-white shadow-sm hover:shadow-md transition-shadow">
-            <CardContent className="flex flex-col items-center justify-center p-4 text-center">
-              <p className="text-sm font-medium uppercase text-slate-500">{type.name}</p>
-              <p className="my-2 text-3xl font-bold text-slate-900">{type.defaultDays ?? 0}</p>
-              <p className="text-xs text-slate-400">
-                {type.isPaid ? 'Paid' : 'Unpaid'} • Configured Days
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {leaveTypes.map((type) => {
+          const days = type.defaultDays ?? 0;
+          return (
+            <CardSpotlight
+              key={type.id || type._id}
+              radius={220}
+              color="rgba(79, 70, 229, 0.05)"
+              borderColor="rgba(79, 70, 229, 0.2)"
+              className="rounded-xl border border-slate-200/80 bg-white px-4 py-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm"
+            >
+              <p className="text-xs font-medium text-slate-500 truncate">{type.name}</p>
+              <div className="mt-1.5 flex items-baseline gap-1.5">
+                <span className="text-2xl font-semibold tracking-tight text-slate-900 font-heading tabular-nums">
+                  {days}
+                </span>
+                <span className="text-xs text-slate-400">
+                  {days === 1 ? 'day' : 'days'} / yr
+                </span>
+              </div>
+              <p className="mt-1.5 text-[11px] text-slate-400">
+                {type.isPaid ? 'Paid' : 'Unpaid'}
               </p>
-            </CardContent>
-          </Card>
-        ))}
+            </CardSpotlight>
+          );
+        })}
       </div>
     );
   }
 
   if (leaveBalances.length === 0 && leaveTypes.length === 0) {
     return (
-      <Card className="border-slate-200">
-        <CardContent className="flex flex-col items-center justify-center p-8 text-center">
-          <Calendar className="w-12 h-12 mb-4 text-slate-300" />
-          <p className="text-lg font-medium text-slate-700">No Leave Types Configured</p>
-          <p className="max-w-md mx-auto mt-2 text-sm text-slate-500">
-            You do not have active leave entitlements, or leave requests will become available once your onboarding is approved and active.
+      <Card className="border-slate-200/80 shadow-none rounded-xl bg-white">
+        <CardContent className="flex flex-col items-center justify-center p-10 text-center">
+          <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 mb-3">
+            <Calendar className="w-4 h-4" />
+          </div>
+          <p className="text-sm font-medium text-slate-900">No leave balances available</p>
+          <p className="max-w-md mx-auto mt-1 text-xs text-slate-500">
+            Leave entitlements will appear here once your onboarding is approved and active.
           </p>
         </CardContent>
       </Card>
@@ -59,7 +80,7 @@ export default function LeaveBalances({ leaveBalances = [], leaveTypes = [], isA
   }
 
   return (
-    <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
       {leaveBalances.length > 0
         ? leaveBalances.map((balance, index) => {
             const balanceTypeId = String(balance.leaveTypeId?._id || balance.leaveTypeId || '');
@@ -71,29 +92,59 @@ export default function LeaveBalances({ leaveBalances = [], leaveTypes = [], isA
               balance.leaveType ||
               (typeof balance.leaveTypeId === 'object' && balance.leaveTypeId?.name) ||
               'Leave';
+            const available = balance.available ?? 0;
+            const totalEntitled = balance.totalEntitled ?? 0;
+            const used = balance.used ?? 0;
+            const pending = balance.pending ?? 0;
 
             return (
-              <Card key={balance.id || balance._id || `balance-${index}`} className="border-slate-200 bg-white shadow-sm">
-                <CardContent className="flex flex-col items-center justify-center p-4 text-center">
-                  <p className="text-sm font-medium uppercase text-slate-500">{leaveName}</p>
-                  <p className="my-2 text-3xl font-bold text-blue-600">{balance.available}</p>
-                  <p className="text-xs text-slate-400">
-                    Entitlement: {balance.totalEntitled} | Used: {balance.used} | Pending:{" "}
-                    {balance.pending}
-                  </p>
-                </CardContent>
-              </Card>
+              <CardSpotlight
+                key={balance.id || balance._id || `balance-${index}`}
+                radius={220}
+                color="rgba(79, 70, 229, 0.05)"
+                borderColor="rgba(79, 70, 229, 0.2)"
+                className="rounded-xl border border-slate-200/80 bg-white px-4 py-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm"
+              >
+                <p className="text-xs font-medium text-slate-500 truncate">{leaveName}</p>
+                <div className="mt-1.5 flex items-baseline gap-1.5">
+                  <span className="text-2xl font-semibold tracking-tight text-slate-900 font-heading tabular-nums">
+                    {available}
+                  </span>
+                  <span className="text-xs text-slate-400 tabular-nums">
+                    of {totalEntitled} {totalEntitled === 1 ? 'day' : 'days'}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[11px] text-slate-400 tabular-nums">
+                  {used} used · {pending} pending
+                </p>
+              </CardSpotlight>
             );
           })
-        : leaveTypes.map((type) => (
-            <Card key={type.id || type._id} className="border-slate-200 bg-white shadow-sm">
-              <CardContent className="flex flex-col items-center justify-center p-4 text-center">
-                <p className="text-sm font-medium uppercase text-slate-500">{type.name}</p>
-                <p className="my-2 text-3xl font-bold text-slate-400">{type?.defaultDays ?? 0}</p>
-                <p className="text-xs text-slate-400">{type?.code ?? "Balance not initialized"}</p>
-              </CardContent>
-            </Card>
-          ))}
+        : leaveTypes.map((type) => {
+            const days = type?.defaultDays ?? 0;
+            return (
+              <CardSpotlight
+                key={type.id || type._id}
+                radius={220}
+                color="rgba(79, 70, 229, 0.05)"
+                borderColor="rgba(79, 70, 229, 0.2)"
+                className="rounded-xl border border-slate-200/80 bg-white px-4 py-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm"
+              >
+                <p className="text-xs font-medium text-slate-500 truncate">{type.name}</p>
+                <div className="mt-1.5 flex items-baseline gap-1.5">
+                  <span className="text-2xl font-semibold tracking-tight text-slate-900 font-heading tabular-nums">
+                    {days}
+                  </span>
+                  <span className="text-xs text-slate-400">
+                    {days === 1 ? 'day' : 'days'}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[11px] text-slate-400">
+                  {type?.code ?? 'Not initialized'}
+                </p>
+              </CardSpotlight>
+            );
+          })}
     </div>
   );
 }

@@ -334,8 +334,27 @@ export function useLeaveOverviewForm({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!hasRequiredRequestData) {
-      toast.error("Complete all required leave request fields before submitting.");
+
+    if (!formData.leave_type) {
+      toast.error("Please select a leave type.");
+      return;
+    }
+
+    if (isAdmin && !formData.employee_email) {
+      toast.error("Please select an employee for this leave request.");
+      return;
+    }
+
+    const hasDates = formData.useMultipleDates
+      ? formData.selectedDates.length > 0
+      : Boolean(formData.start_date && formData.end_date);
+    if (!hasDates || formData.total_days <= 0) {
+      toast.error("Please select valid working leave dates.");
+      return;
+    }
+
+    if (!formData.reason.trim()) {
+      toast.error("Please provide a reason for your leave request.");
       return;
     }
 

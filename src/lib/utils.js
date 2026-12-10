@@ -6,7 +6,7 @@ export function cn(...inputs) {
 } 
 
 
-export const isIframe = window.self !== window.top;
+export const isIframe = typeof window !== 'undefined' && window.self !== window.top;
 
 // Mongoose refs (e.g. user.employeeId) come back as a plain id string from some
 // endpoints and as a populated object ({ _id, fullName, ... }) from others

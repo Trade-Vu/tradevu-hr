@@ -313,7 +313,7 @@ export function calculateLeaveBalance(
 
   // 4. Resolve Usage / Deductions
   const leaveTaken = Math.max(0, Number(employee.leaveTaken ?? employee.used ?? 0) || 0);
-  const pendingDays = Math.max(0, Number(employee.pending ?? 0) || 0);
+  const pendingDays = Math.max(0, Number(employee.pending ?? employee.pendingDays ?? 0) || 0);
 
   // -------------------------------------------------------------
   // RULE 1: Confirmation State & Year Analysis

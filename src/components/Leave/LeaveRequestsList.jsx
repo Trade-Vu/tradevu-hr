@@ -80,6 +80,12 @@ export default function LeaveRequestsList({
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedRequest, setSelectedRequest] = useState(null);
 
+  const activeSelectedRequest = useMemo(() => {
+    if (!selectedRequest) return null;
+    const selectedId = selectedRequest.id || selectedRequest._id;
+    return requests.find((r) => (r.id || r._id) === selectedId) || selectedRequest;
+  }, [requests, selectedRequest]);
+
   const filteredRequests = useMemo(() => {
     const term = search.trim().toLowerCase();
     return requests.filter((leave) => {
@@ -99,16 +105,16 @@ export default function LeaveRequestsList({
   return (
     <motion.div variants={itemVariants}>
       <div className="overflow-hidden bg-white border shadow-xs rounded-2xl border-slate-200/80">
-        <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3">
+        <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold tracking-tight text-slate-900">All Leave Requests</h2>
+            <h2 className="text-base sm:text-lg font-semibold text-slate-900 font-heading">All Leave Requests</h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Review, approve, or track historical leave submissions across your organization.
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             {totalRequests > 0 && (
-              <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-indigo-50/80 text-indigo-700 border border-indigo-100/70">
+              <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200/80 tabular-nums">
                 {totalRequests} Total
               </span>
             )}
@@ -118,13 +124,13 @@ export default function LeaveRequestsList({
                 value={view}
                 onValueChange={(value) => value && setView(value)}
                 aria-label="Choose leave request view"
-                className="shrink-0"
+                className="shrink-0 bg-slate-100/90 p-0.5 rounded-lg border border-slate-200/70"
               >
-                <ToggleGroupItem value="table" aria-label="Table view" title="Table view" className="h-8 px-2.5">
-                  <List className="w-4 h-4" />
+                <ToggleGroupItem value="table" aria-label="Table view" title="Table view" className="h-7 w-7 p-0 rounded-md cursor-pointer">
+                  <List className="w-3.5 h-3.5" />
                 </ToggleGroupItem>
-                <ToggleGroupItem value="cards" aria-label="Card view" title="Card view" className="h-8 px-2.5">
-                  <LayoutGrid className="w-4 h-4" />
+                <ToggleGroupItem value="cards" aria-label="Card view" title="Card view" className="h-7 w-7 p-0 rounded-md cursor-pointer">
+                  <LayoutGrid className="w-3.5 h-3.5" />
                 </ToggleGroupItem>
               </ToggleGroup>
             )}
@@ -148,24 +154,24 @@ export default function LeaveRequestsList({
             <>
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="relative w-full sm:max-w-xs">
-                  <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                  <Search className="absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
                   <Input
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     placeholder="Search this page"
                     aria-label="Search leave requests on this page"
-                    className="pl-9 h-9 rounded-lg"
+                    className="pl-9 h-9 text-xs bg-slate-50 border-slate-200 focus:bg-white rounded-lg"
                   />
                 </div>
                 <div className="flex items-center justify-between gap-3 sm:justify-end">
-                  <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
+                  <p className="text-xs text-slate-500 tabular-nums" aria-live="polite">
                     {filteredRequests.length} of {requests.length} on this page
                   </p>
                   <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger className="w-40 h-9 rounded-lg" aria-label="Filter requests by status">
+                    <SelectTrigger className="w-40 h-9 text-xs bg-slate-50 border-slate-200 rounded-lg" aria-label="Filter requests by status">
                       <SelectValue placeholder="All statuses" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="text-xs">
                       <SelectItem value="all">All statuses</SelectItem>
                       <SelectItem value="pending">Pending</SelectItem>
                       <SelectItem value="APPROVED">Approved</SelectItem>
@@ -269,14 +275,14 @@ export default function LeaveRequestsList({
       </div>
 
       <LeaveRequestDetailDrawer
-        isOpen={Boolean(selectedRequest)}
+        isOpen={Boolean(activeSelectedRequest)}
         onClose={() => setSelectedRequest(null)}
-        request={selectedRequest}
+        request={activeSelectedRequest}
         onApprove={(req) => onRequestAction(req, 'approve')}
         onReject={(req) => onRequestAction(req, 'reject')}
         onEdit={onEdit}
-        canTakeAction={selectedRequest ? canTakeAction(selectedRequest) : true}
-        managerApproved={selectedRequest ? (hasManagerApproved(selectedRequest) && isManagerOnly) : false}
+        canTakeAction={activeSelectedRequest ? canTakeAction(activeSelectedRequest) : true}
+        managerApproved={activeSelectedRequest ? (hasManagerApproved(activeSelectedRequest) && isManagerOnly) : false}
       />
     </motion.div>
   );

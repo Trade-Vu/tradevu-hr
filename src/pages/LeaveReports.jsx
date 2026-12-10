@@ -6,6 +6,7 @@ import { useDepartments } from "@/hooks/useDepartmentsQuery";
 import { useLeaveTypes } from "@/hooks/useLeaveTypesQuery";
 import { useLeaveEligibleEmployees } from "@/hooks/useLeaveEligibleEmployeesQuery";
 import { isSuperAdmin, isHrAdmin, isManager as checkIsManager } from "@/lib/roleUtils";
+import { getRefId } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -31,12 +32,17 @@ export default function LeaveReports() {
   const { user } = useAuth();
   const isAdmin = isSuperAdmin(user) || isHrAdmin(user);
   const isManager = checkIsManager(user) && !isAdmin;
+  const isRegularEmployee = !isAdmin && !isManager;
+  const selfEmployeeId = getRefId(user?.employeeId) || "";
+  const defaultScope = isAdmin ? "team" : isManager ? "department" : "individual";
 
   // Filter States
   const [reportType, setReportType] = useState("summary"); // "summary" | "planning"
-  const [scope, setScope] = useState(isManager ? "department" : "team"); // "team" | "department" | "individual"
+  const [scope, setScope] = useState(defaultScope); // "team" | "department" | "individual"
   const [selectedDepartments, setSelectedDepartments] = useState([]);
-  const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState(
+    isRegularEmployee ? selfEmployeeId : ""
+  );
   const [selectedLeaveTypeId, setSelectedLeaveTypeId] = useState("all");
   const [statusFilter, setStatusFilter] = useState("ALL"); // "ALL" | "APPROVED" | "PENDING"
   const [datePreset, setDatePreset] = useState("YEAR");
@@ -62,7 +68,7 @@ export default function LeaveReports() {
       selectedDepartments.some((selectedId) => String(selectedId) === String(id)),
     );
   const hasActiveFilters =
-    scope !== (isManager ? "department" : "team") ||
+    scope !== defaultScope ||
     (scope === "department" && !selectedDepartmentsMatchDefault) ||
     datePreset !== "YEAR" ||
     Boolean(customStartDate || customEndDate) ||
@@ -70,9 +76,9 @@ export default function LeaveReports() {
     statusFilter !== "ALL";
 
   const resetFilters = () => {
-    setScope(isManager ? "department" : "team");
+    setScope(defaultScope);
     setSelectedDepartments(defaultDepartments);
-    setSelectedEmployeeId("");
+    setSelectedEmployeeId(isRegularEmployee ? selfEmployeeId : "");
     setDatePreset("YEAR");
     setCustomStartDate("");
     setCustomEndDate("");
@@ -85,14 +91,21 @@ export default function LeaveReports() {
     return Array.isArray(rawLeaveTypes) ? rawLeaveTypes.filter((t) => t.isActive !== false) : [];
   }, [rawLeaveTypes]);
 
-  // Constrain default department scope for managers
+  // Constrain default scope for managers and regular employees
   useEffect(() => {
+    if (isRegularEmployee) {
+      if (scope !== "individual") setScope("individual");
+      if (selfEmployeeId && selectedEmployeeId !== selfEmployeeId) {
+        setSelectedEmployeeId(selfEmployeeId);
+      }
+      return;
+    }
     if (!isManager) return;
     if (scope === "team") setScope("department");
     if (managerDepartmentId && selectedDepartments.length === 0) {
       setSelectedDepartments([String(managerDepartmentId)]);
     }
-  }, [isManager, managerDepartmentId, scope, selectedDepartments.length]);
+  }, [isRegularEmployee, selfEmployeeId, selectedEmployeeId, isManager, managerDepartmentId, scope, selectedDepartments.length]);
 
   // Compute resolved date range
   const resolvedDateRange = useMemo(() => {
@@ -225,7 +238,7 @@ export default function LeaveReports() {
             setReportType={setReportType}
             scope={scope}
             setScope={setScope}
-            defaultScope={isManager ? "department" : "team"}
+            defaultScope={defaultScope}
             isAdmin={isAdmin}
             departments={departments}
             selectedDepartments={selectedDepartments}

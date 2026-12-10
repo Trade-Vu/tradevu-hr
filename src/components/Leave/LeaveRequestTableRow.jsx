@@ -35,12 +35,12 @@ export default function LeaveRequestTableRow({
       {/* Employee */}
       <TableCell className="py-4 pl-4">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-indigo-50 to-indigo-100/80 border border-indigo-200/60 text-indigo-700 font-semibold text-xs flex items-center justify-center shrink-0 shadow-2xs">
+          <div className="w-9 h-9 rounded-full bg-slate-100 border border-slate-200/80 text-slate-700 font-semibold text-xs flex items-center justify-center shrink-0">
             {getLeaveEmployeeInitials(employeeName)}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="font-semibold text-slate-900 text-sm truncate group-hover:text-indigo-600 transition-colors">
+              <span className="font-medium text-slate-900 text-sm truncate group-hover:text-slate-950 transition-colors">
                 {employeeName}
               </span>
               {!actionable && (

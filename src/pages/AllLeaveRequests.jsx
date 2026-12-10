@@ -7,15 +7,13 @@ import { useLeaveTypes } from "@/hooks/useLeaveTypesQuery";
 import { toast } from "sonner";
 import { extractErrorMessage, getRefId } from "@/lib/utils";
 import { isPendingLeaveStatus } from "@/lib/leaveStatus";
-import { Button } from "@/components/ui/button";
-import { Plane, Plus } from "lucide-react";
 import { isSuperAdmin, isHrAdmin, isManager as checkIsManager } from "@/lib/roleUtils";
 import { motion } from "framer-motion";
 import LeaveActionDialog from "@/components/Leave/LeaveActionDialog";
 import LeaveStatsCards from "@/components/Leave/LeaveStatsCards";
 import LeaveRequestsList from "@/components/Leave/LeaveRequestsList";
 import LeaveRequestDialog from "@/components/Leave/LeaveRequestDialog";
-import { getLeaveEmployeeName, getLeaveDepartmentName } from "@/components/Leave/leaveEmployeeUtils";
+import { getLeaveEmployeeName } from "@/components/Leave/leaveEmployeeUtils";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -166,6 +164,7 @@ export default function AllLeaveRequests() {
 
   const invalidateLeaveQueries = () => {
     queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
+    queryClient.invalidateQueries({ queryKey: ['leave-balances'] });
     queryClient.invalidateQueries({ queryKey: ['pendingApprovals'] });
     queryClient.refetchQueries({ queryKey: ['pendingApprovals'] });
     queryClient.invalidateQueries({ queryKey: ['pendingApprovalsCount'] });
@@ -317,35 +316,32 @@ export default function AllLeaveRequests() {
   const totalPages = Math.max(1, leaveRequestsData?.totalPages || Math.ceil(totalRequests / limit));
 
   return (
-    <motion.div 
+    <motion.div
       variants={containerVariants}
       initial="hidden"
       animate="show"
-      className="min-h-screen p-4"
+      className="space-y-6"
     >
-      <div className="mx-auto space-y-8 max-w-7xl">
+      <LeaveStatsCards
+        requests={displayRequests}
+        totalRequests={totalRequests}
+        isLoading={loadingRequests || loadingPending}
+        itemVariants={itemVariants}
+      />
 
-        <LeaveStatsCards
-          requests={displayRequests}
-          isLoading={loadingRequests || loadingPending}
-          itemVariants={itemVariants}
-        />
-
-        <LeaveRequestsList
-          requests={displayRequests}
-          isLoading={loadingRequests || loadingPending}
-          isManagerOnly={isManagerOnly}
-          page={page}
-          limit={limit}
-          totalRequests={totalRequests}
-          totalPages={totalPages}
-          onPageChange={setPage}
-          onEdit={handleEdit}
-          onRequestAction={(leave, action) => setConfirmState({ leave, action })}
-          canTakeAction={(leave) => !isOwnRequest(leave)}
-          itemVariants={itemVariants}
-        />
-      </div>
+      <LeaveRequestsList
+        requests={displayRequests}
+        isLoading={loadingRequests || loadingPending}
+        isManagerOnly={isManagerOnly}
+        page={page}
+        limit={limit}
+        totalRequests={totalRequests}
+        totalPages={totalPages}
+        onPageChange={setPage}
+        onRequestAction={(leave, action) => setConfirmState({ leave, action })}
+        canTakeAction={(leave) => !isOwnRequest(leave)}
+        itemVariants={itemVariants}
+      />
 
       <LeaveRequestDialog
         open={showForm}

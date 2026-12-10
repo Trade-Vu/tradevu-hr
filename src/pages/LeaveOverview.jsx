@@ -9,7 +9,7 @@ import { isLeaveEligibleStatus, isSeparatedStatus } from "@/lib/employmentStatus
 import { isSuperAdmin, isHrAdmin, isManager as checkIsManager, isInAdminMode } from "@/lib/roleUtils";
 import { isPendingLeaveStatus } from "@/lib/leaveStatus";
 import { Button } from "@/components/ui/button";
-import { Plane, Plus } from "lucide-react";
+import { History, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { extractErrorMessage, getRefId } from "@/lib/utils";
 
@@ -55,11 +55,9 @@ export default function LeaveOverview() {
   const activeEmployeeId = getRefId(user?.employeeId);
 
   const { data: leaveRequests = [] } = useQuery({
-    queryKey: ['leave-requests', isAdmin, isManager],
+    queryKey: ['leave-requests', 'my', activeEmployeeId],
     queryFn: async () => {
-      const payload = isAdmin || isManager
-        ? await leaveApi.getAllRequests({ page: 1, limit: 100 })
-        : await leaveApi.getMyRequests({ page: 1, limit: 100 });
+      const payload = await leaveApi.getMyRequests({ page: 1, limit: 100 });
 
       const list = Array.isArray(payload) ? payload : payload?.data || [];
       return list.map(l => {
@@ -159,6 +157,7 @@ export default function LeaveOverview() {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['leave-balances'] });
       queryClient.invalidateQueries({ queryKey: ['pendingApprovals'] });
       queryClient.invalidateQueries({ queryKey: ['pendingApprovalsCount'] });
       queryClient.refetchQueries({ queryKey: ['pendingApprovalsCount'] });
@@ -216,67 +215,86 @@ export default function LeaveOverview() {
   };
 
   return (
-    <div className="min-h-screen">
-      <div className="mx-auto space-y-8 max-w-7xl">
-        {/* Header */}
-        <div className="flex flex-col items-start justify-end gap-4 md:flex-row md:items-center">
-
-
-          {leaveTypes.length > 0 && !isAdmin && !canRequestForSelf && (
-            <p className="max-w-xs text-sm text-slate-500">
-              {isSeparatedStatus(selfEmploymentStatus)
-                ? 'Leave requests are not available for former employees.'
-                : "You'll be able to request leave once your onboarding is complete."}
-            </p>
-          )}
-
-          {leaveTypes.length > 0 && (isAdmin || canRequestForSelf) && (
-            <div className="flex gap-2">
-              <Button 
-                onClick={() => { setShowForm(true); setIsPastLeave(true); }}
-                variant="outline"
-              >
-                Log Past Leave
-              </Button>
-              <Button 
-                onClick={() => { setShowForm(true); setIsPastLeave(false); }}
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                New Leave Request
-              </Button>
-            </div>
-          )}
+    <div className="space-y-6">
+      {/* Section Header & Actions */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="font-heading text-base sm:text-lg font-semibold text-slate-900">
+            {isAdmin ? "Configured Leave Policies" : "Leave Balances"}
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            {isAdmin
+              ? "Active leave categories and annual quotas configured for your organization."
+              : "Your available leave days, accrued entitlement, and pending requests for the year."}
+          </p>
         </div>
 
-        <LeaveBalances leaveBalances={leaveBalances} leaveTypes={leaveTypes} isAdmin={isAdmin} />
+        {leaveTypes.length > 0 && !isAdmin && !canRequestForSelf && (
+          <p className="max-w-xs text-xs text-slate-500">
+            {isSeparatedStatus(selfEmploymentStatus)
+              ? "Leave requests are not available for former employees."
+              : "You'll be able to request leave once your onboarding is complete."}
+          </p>
+        )}
 
-        {/* Request Form Modal */}
-        <LeaveOverviewFormCard
-          isOpen={showForm}
-          user={user}
-          isAdmin={isAdmin}
-          isPastLeave={isPastLeave}
-          employees={employees}
-          leaveTypes={leaveTypes}
-          leaveBalances={leaveBalances}
-          publicHolidays={publicHolidays}
-          onClose={() => { setShowForm(false); setIsPastLeave(false); }}
-          onSuccess={handleFormSuccess}
-        />
-
-        <ReliefHandoverConfirmations
-          requests={reliefRequests}
-          onConfirm={confirmReliefMutation.mutate}
-          isPending={confirmReliefMutation.isPending}
-          safeDate={safeDate}
-        />
-
-        <MyLeaveRequests
-          requests={myRequests}
-          onCancel={handleCancel}
-          safeDate={safeDate}
-        />
+        {leaveTypes.length > 0 && (isAdmin || canRequestForSelf) && (
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <Button
+              onClick={() => {
+                setShowForm(true);
+                setIsPastLeave(true);
+              }}
+              variant="outline"
+              className="h-9 px-3.5 text-xs font-medium rounded-lg border-slate-200 text-slate-700 hover:bg-slate-50 gap-1.5 cursor-pointer"
+            >
+              <History className="w-3.5 h-3.5" />
+              <span>Log Past Leave</span>
+            </Button>
+            <Button
+              onClick={() => {
+                setShowForm(true);
+                setIsPastLeave(false);
+              }}
+              className="h-9 px-4 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg shadow-sm gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>New Leave Request</span>
+            </Button>
+          </div>
+        )}
       </div>
+
+      <LeaveBalances leaveBalances={leaveBalances} leaveTypes={leaveTypes} isAdmin={isAdmin} />
+
+      {/* Request Form Modal */}
+      <LeaveOverviewFormCard
+        isOpen={showForm}
+        user={user}
+        isAdmin={isAdmin}
+        isPastLeave={isPastLeave}
+        employees={employees}
+        leaveTypes={leaveTypes}
+        leaveBalances={leaveBalances}
+        publicHolidays={publicHolidays}
+        onClose={() => {
+          setShowForm(false);
+          setIsPastLeave(false);
+        }}
+        onSuccess={handleFormSuccess}
+      />
+
+      <ReliefHandoverConfirmations
+        requests={reliefRequests}
+        onConfirm={confirmReliefMutation.mutate}
+        isPending={confirmReliefMutation.isPending}
+        safeDate={safeDate}
+      />
+
+      <MyLeaveRequests
+        requests={myRequests}
+        onCancel={handleCancel}
+        safeDate={safeDate}
+      />
     </div>
   );
 }

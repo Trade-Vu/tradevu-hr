@@ -42,11 +42,11 @@ export const leaveApi = {
   },
 
   reviewRequest: async (id, dto) => {
-    if (dto.action === 'approved') {
+    if (String(dto?.action || '').trim().toLowerCase() === 'approved') {
       return apiClient.put(`/approvals/leave/${id}/approve`);
     }
     return apiClient.put(`/approvals/leave/${id}/reject`, {
-      reason: dto.rejectionReason,
+      reason: dto?.rejectionReason || dto?.reason,
     });
   },
 

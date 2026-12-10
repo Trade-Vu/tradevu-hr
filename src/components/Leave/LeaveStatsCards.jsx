@@ -1,64 +1,81 @@
 import React from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Clock, CheckCircle, Plane } from "lucide-react";
+import { CardSpotlight } from "@/components/ui/card-spotlight";
 import { isPendingLeaveStatus, normalizeLeaveStatus, LEAVE_STATUS } from "@/lib/leaveStatus";
 import { motion } from "framer-motion";
 
 export const StatsSkeleton = () => (
-  <div className="grid gap-6 md:grid-cols-3">
+  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
     {Array(3).fill(0).map((_, i) => (
-      <div key={i} className="p-6 bg-white border shadow-sm border-slate-100 rounded-2xl animate-pulse">
-        <div className="w-12 h-12 mb-4 bg-slate-100 rounded-xl"></div>
-        <div className="w-16 h-8 mb-2 rounded bg-slate-100"></div>
-        <div className="w-24 h-4 rounded bg-slate-100"></div>
+      <div key={i} className="rounded-xl border border-slate-200/80 bg-white px-4 py-3.5 animate-pulse">
+        <div className="w-24 h-3 rounded bg-slate-100" />
+        <div className="w-12 h-7 mt-2 rounded bg-slate-100" />
+        <div className="w-28 h-2.5 mt-2 rounded bg-slate-100" />
       </div>
     ))}
   </div>
 );
 
-export default function LeaveStatsCards({ requests = [], isLoading = false, itemVariants }) {
+const isInCurrentMonth = (dateVal) => {
+  if (!dateVal) return false;
+  const d = new Date(dateVal);
+  if (Number.isNaN(d.getTime())) return false;
+  const now = new Date();
+  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+};
+
+export default function LeaveStatsCards({
+  requests = [],
+  totalRequests,
+  isLoading = false,
+  itemVariants,
+}) {
   if (isLoading) {
     return <StatsSkeleton />;
   }
 
-  const pendingCount = requests.filter(l => isPendingLeaveStatus(l.status)).length;
-  const approvedThisMonthCount = requests.filter(l => normalizeLeaveStatus(l.status) === LEAVE_STATUS.APPROVED).length;
-  const totalCount = requests.length;
+  const pendingCount = requests.filter((l) => isPendingLeaveStatus(l.status)).length;
+  const approvedThisMonthCount = requests.filter(
+    (l) =>
+      normalizeLeaveStatus(l.status) === LEAVE_STATUS.APPROVED &&
+      isInCurrentMonth(l.reviewedAt || l.start_date || l.startDate || l.createdAt)
+  ).length;
+  const totalCount = typeof totalRequests === "number" ? totalRequests : requests.length;
+
+  const stats = [
+    {
+      label: "Pending Approvals",
+      value: pendingCount,
+      hint: pendingCount === 0 ? "All caught up" : "Awaiting review",
+    },
+    {
+      label: "Approved This Month",
+      value: approvedThisMonthCount,
+      hint: "Current calendar month",
+    },
+    {
+      label: "Total Requests",
+      value: totalCount,
+      hint: "Across all statuses",
+    },
+  ];
 
   return (
-    <motion.div variants={itemVariants} className="grid gap-6 md:grid-cols-3">
-      <Card className="relative overflow-hidden bg-white shadow-sm border-slate-200/60 rounded-2xl">
-        <div className="absolute top-0 right-0 w-24 h-24 -mt-4 -mr-4 rounded-bl-full opacity-50 pointer-events-none bg-amber-50"></div>
-        <CardContent className="relative z-10 p-6">
-          <div className="flex items-center justify-center w-12 h-12 mb-4 bg-amber-100/50 rounded-xl">
-            <Clock className="w-6 h-6 text-amber-600" />
-          </div>
-          <p className="text-3xl font-bold tracking-tight text-slate-900">{pendingCount}</p>
-          <p className="mt-1 text-sm font-medium text-slate-500">Pending Approvals</p>
-        </CardContent>
-      </Card>
-
-      <Card className="relative overflow-hidden bg-white shadow-sm border-slate-200/60 rounded-2xl">
-        <div className="absolute top-0 right-0 w-24 h-24 -mt-4 -mr-4 rounded-bl-full opacity-50 pointer-events-none bg-emerald-50"></div>
-        <CardContent className="relative z-10 p-6">
-          <div className="flex items-center justify-center w-12 h-12 mb-4 bg-emerald-100/50 rounded-xl">
-            <CheckCircle className="w-6 h-6 text-emerald-600" />
-          </div>
-          <p className="text-3xl font-bold tracking-tight text-slate-900">{approvedThisMonthCount}</p>
-          <p className="mt-1 text-sm font-medium text-slate-500">Approved This Month</p>
-        </CardContent>
-      </Card>
-
-      <Card className="relative overflow-hidden bg-white shadow-sm border-slate-200/60 rounded-2xl">
-        <div className="absolute top-0 right-0 w-24 h-24 -mt-4 -mr-4 rounded-bl-full opacity-50 pointer-events-none bg-indigo-50"></div>
-        <CardContent className="relative z-10 p-6">
-          <div className="flex items-center justify-center w-12 h-12 mb-4 bg-indigo-100/50 rounded-xl">
-            <Plane className="w-6 h-6 text-indigo-600" />
-          </div>
-          <p className="text-3xl font-bold tracking-tight text-slate-900">{totalCount}</p>
-          <p className="mt-1 text-sm font-medium text-slate-500">Total Requests</p>
-        </CardContent>
-      </Card>
+    <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      {stats.map((stat) => (
+        <CardSpotlight
+          key={stat.label}
+          radius={220}
+          color="rgba(79, 70, 229, 0.05)"
+          borderColor="rgba(79, 70, 229, 0.2)"
+          className="rounded-xl border border-slate-200/80 bg-white px-4 py-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm"
+        >
+          <p className="text-xs font-medium text-slate-500">{stat.label}</p>
+          <p className="mt-1.5 text-2xl font-semibold tracking-tight text-slate-900 font-heading tabular-nums">
+            {stat.value}
+          </p>
+          <p className="mt-1.5 text-[11px] text-slate-400">{stat.hint}</p>
+        </CardSpotlight>
+      ))}
     </motion.div>
   );
 }

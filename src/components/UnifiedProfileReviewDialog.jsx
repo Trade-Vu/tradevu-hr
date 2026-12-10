@@ -6,8 +6,8 @@ import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 import { CheckCircle2, XCircle, FileText, UserCircle, Loader2, AlertCircle, Eye } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { toTitleCase } from '@/lib/utils';
+import { DocumentPreviewDialog, DocumentThumbnail, getDocumentUrl } from '@/components/documents';
 
 const RejectInline = ({ onReject, className }) => {
   const [reason, setReason] = useState("");
@@ -55,8 +55,9 @@ export default function UnifiedProfileReviewDialog({
 }) {
   const queryClient = useQueryClient();
   const [isApprovingAll, setIsApprovingAll] = useState(false);
+  const [previewDocIndex, setPreviewDocIndex] = useState(null);
 
-  const { data: employeeData, isLoading: loadingEmployee } = useQuery({
+  const { data: employeeData } = useQuery({
     queryKey: ['employeeDetails', employeeId],
     queryFn: () => employeesApi.getEmployeeById(employeeId),
     enabled: !!employeeId && open,
@@ -123,10 +124,10 @@ export default function UnifiedProfileReviewDialog({
         promises.push(approveEmployee({ employeeId }));
       }
       for (const doc of pendingDocs) {
-        promises.push(approveDocument({ id: doc.id }));
+        promises.push(approveDocument({ id: doc.id || doc._id }));
       }
       for (const prof of pendingProfiles) {
-        promises.push(approveProfile({ id: prof.id }));
+        promises.push(approveProfile({ id: prof.id || prof._id }));
       }
       await Promise.allSettled(promises);
       toast.success("All pending actions processed.");
@@ -141,16 +142,17 @@ export default function UnifiedProfileReviewDialog({
   };
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl p-0 border-slate-100 shadow-2xl">
-        <DialogHeader className="px-6 py-5 border-b border-slate-100 bg-white sticky top-0 z-10">
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl p-0 border-slate-200 shadow-2xl">
+        <DialogHeader className="px-6 py-4 border-b border-slate-100 bg-white sticky top-0 z-10">
           <div className="flex items-center justify-between">
             <div>
-              <DialogTitle className="text-xl text-slate-900 tracking-tight flex items-center gap-2">
-                <UserCircle className="w-5 h-5 text-indigo-600" />
+              <DialogTitle className="font-heading text-lg font-semibold text-slate-900 tracking-tight flex items-center gap-2">
+                <UserCircle className="w-5 h-5 text-slate-500" />
                 Reviewing: {employeeName}
               </DialogTitle>
-              <DialogDescription className="mt-1">
+              <DialogDescription className="text-xs text-slate-500 mt-0.5">
                 Unified review for profile activation, data updates, and documents.
               </DialogDescription>
             </div>
@@ -241,27 +243,65 @@ export default function UnifiedProfileReviewDialog({
           {/* Documents */}
           {pendingDocs.length > 0 && (
             <div className="space-y-3">
-              <h3 className="font-semibold text-slate-800 flex items-center gap-2 text-lg">
-                <FileText className="w-5 h-5 text-slate-500" /> 
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+                <FileText className="w-3.5 h-3.5 text-slate-400" />
                 Documents ({pendingDocs.length})
               </h3>
-              <div className="grid gap-3">
-                {pendingDocs.map(doc => (
-                  <div key={doc.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white border border-slate-200 rounded-xl shadow-sm">
-                    <div>
-                      <h4 className="font-semibold text-slate-900">{doc.name}</h4>
-                      <Badge variant="secondary" className="mt-1 bg-slate-100 text-slate-600">{doc.category}</Badge>
+              <div className="divide-y divide-slate-100 bg-white border border-slate-200/80 rounded-xl overflow-hidden">
+                {pendingDocs.map((doc, idx) => {
+                  const docId = doc.id || doc._id;
+                  const url = getDocumentUrl(doc);
+                  return (
+                    <div
+                      key={docId || idx}
+                      onClick={() => url && setPreviewDocIndex(idx)}
+                      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3.5 transition-colors ${
+                        url ? 'cursor-pointer hover:bg-slate-50/70' : ''
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <DocumentThumbnail
+                          doc={doc}
+                          size="sm"
+                          onClick={
+                            url
+                              ? (e) => {
+                                  e.stopPropagation();
+                                  setPreviewDocIndex(idx);
+                                }
+                              : undefined
+                          }
+                        />
+                        <div className="min-w-0">
+                          <h4 className="text-sm font-semibold text-slate-900 truncate">
+                            {doc.name || doc.document_name}
+                          </h4>
+                          <Badge variant="outline" className="mt-1 text-[10px] bg-slate-50 text-slate-600 border-slate-200">
+                            {doc.category || 'General'}
+                          </Badge>
+                        </div>
+                      </div>
+                      <div
+                        className="flex flex-wrap items-center gap-2 self-end sm:self-auto shrink-0"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {url && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-8 px-3 text-xs rounded-lg border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
+                            onClick={() => setPreviewDocIndex(idx)}
+                          >
+                            <Eye className="w-3.5 h-3.5 mr-1.5 text-slate-500" />
+                            Preview
+                          </Button>
+                        )}
+                        <RejectInline onReject={(reason) => rejectDocument({ id: docId, reason, attachmentUrl: "" })} />
+                      </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 mt-3 sm:mt-0">
-                      {doc.fileUrl && (
-                        <Button variant="outline" size="sm" className="text-slate-600" onClick={() => window.open(doc.fileUrl, '_blank')}>
-                          <Eye className="w-4 h-4 mr-1" /> View
-                        </Button>
-                      )}
-                      <RejectInline onReject={(reason) => rejectDocument({ id: doc.id, reason, attachmentUrl: "" })} />
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -284,17 +324,25 @@ export default function UnifiedProfileReviewDialog({
                 onReject={(reason) => rejectEmployee({ employeeId, reason })} 
               />
             )}
-            <Button 
-              className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm px-4 py-2 text-sm font-medium rounded-lg h-auto"
+            <Button
+              className="h-9 px-4 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg shadow-sm cursor-pointer"
               onClick={handleApproveAll}
               disabled={isApprovingAll}
             >
-              {isApprovingAll ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <CheckCircle2 className="w-5 h-5 mr-2" />}
+              {isApprovingAll ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-1.5" />}
               Approve
             </Button>
           </div>
         )}
       </DialogContent>
     </Dialog>
+
+    <DocumentPreviewDialog
+      documents={pendingDocs}
+      activeIndex={previewDocIndex}
+      onClose={() => setPreviewDocIndex(null)}
+      onNavigate={setPreviewDocIndex}
+    />
+    </>
   );
 }

@@ -5,7 +5,7 @@ import { PAGE_ROUTES } from "@/constants/pageRoutes";
 import { onboardingApi, organizationsApi } from "@/api";
 import { useDepartments } from "@/hooks/useDepartmentsQuery";
 import { toast } from "sonner";
-import { Plus, BookTemplate, ArrowLeft, Layers, ShieldCheck } from "lucide-react";
+import { Plus, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { queryKeys } from "@/constants/queryKeys";
 import TemplateList from "../components/templates/TemplateList";
@@ -173,76 +173,74 @@ export default function Templates() {
   }, []);
 
   return (
-    <div className="p-4 md:p-8">
-      <div className="max-w-7xl mx-auto">
-        {showForm ? (
-          <div className="max-w-4xl mx-auto mb-6 flex items-start gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={handleCancel}
-              className="h-9 w-9 rounded-lg border-slate-200 text-slate-600 hover:text-slate-900 shrink-0 cursor-pointer mt-0.5"
-              title="Back to Templates"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </Button>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2.5">
-                <h1 className="text-xl font-semibold tracking-tight text-slate-900 font-heading truncate">
-                  {editingTemplate ? editingTemplate.name : "New Onboarding Template"}
-                </h1>
-                {editingTemplate && (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
-                    v{editingTemplate.version || "1.0"}
-                  </span>
-                )}
-              </div>
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8 font-sans text-slate-900">
+      {showForm ? (
+        <header className="max-w-4xl mx-auto flex items-start gap-3 border-b border-slate-200/80 pb-5">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={handleCancel}
+            className="h-9 w-9 rounded-lg border-slate-200 text-slate-600 hover:text-slate-900 shrink-0 cursor-pointer mt-0.5"
+            title="Back to Templates"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </Button>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2.5">
+              <h1 className="font-heading text-2xl font-bold tracking-tight text-slate-900 truncate">
+                {editingTemplate ? editingTemplate.name : "New Onboarding Template"}
+              </h1>
               {editingTemplate && (
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Updates sync to in-progress onboarding; completed tasks remain unchanged.
-                </p>
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
+                  v{editingTemplate.version || "1.0"}
+                </span>
               )}
             </div>
+            <p className="mt-1 text-xs sm:text-sm text-slate-500">
+              {editingTemplate
+                ? "Updates sync to in-progress onboarding; completed tasks remain unchanged."
+                : "Define tasks, required documents, and equipment for this onboarding track."}
+            </p>
           </div>
-        ) : (
-          /* List Page Header */
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-            <div>
-              <h1 className="text-xl font-semibold tracking-tight text-slate-900 font-heading">
-                Onboarding Templates
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Reusable onboarding tracks by class, employment type, and department.
-              </p>
-            </div>
-            <Button
-              onClick={handleCreateNew}
-              className="bg-slate-900 hover:bg-slate-800 text-white cursor-pointer shadow-sm"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              New Onboarding Template
-            </Button>
+        </header>
+      ) : (
+        /* List Page Header */
+        <header className="flex flex-col gap-4 border-b border-slate-200/80 pb-5 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-slate-900">
+              Onboarding Templates
+            </h1>
+            <p className="mt-1 text-xs sm:text-sm text-slate-500">
+              Reusable onboarding tracks by class, employment type, and department.
+            </p>
           </div>
-        )}
+          <Button
+            onClick={handleCreateNew}
+            className="h-9 px-4 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg shadow-sm gap-1.5 cursor-pointer self-start md:self-auto"
+          >
+            <Plus className="w-4 h-4" />
+            <span>New Onboarding Template</span>
+          </Button>
+        </header>
+      )}
 
-        {showForm ? (
-          <TemplateForm
-            initialData={editingTemplate}
-            onSubmit={handleSubmit}
-            onCancel={handleCancel}
-            isSubmitting={isSubmitting}
-            orgData={orgData}
-            departments={departments}
-          />
-        ) : (
-          <TemplateList 
-            templates={templates} 
-            isLoading={isLoading} 
-            onEdit={handleEditTemplate}
-          />
-        )}
-      </div>
+      {showForm ? (
+        <TemplateForm
+          initialData={editingTemplate}
+          onSubmit={handleSubmit}
+          onCancel={handleCancel}
+          isSubmitting={isSubmitting}
+          orgData={orgData}
+          departments={departments}
+        />
+      ) : (
+        <TemplateList
+          templates={templates}
+          isLoading={isLoading}
+          onEdit={handleEditTemplate}
+        />
+      )}
     </div>
   );
 }

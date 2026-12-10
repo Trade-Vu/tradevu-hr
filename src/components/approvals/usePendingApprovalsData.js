@@ -2,7 +2,13 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import { approvalsApi, payrollApi, expensesApi } from '@/api';
-import { isAdmin as checkIsAdmin, isSuperAdmin as checkIsSuperAdmin, isManager as checkIsManager } from '@/lib/roleUtils';
+import {
+  isAdmin as checkIsAdmin,
+  isSuperAdmin as checkIsSuperAdmin,
+  isHrAdmin as checkIsHrAdmin,
+  isFinanceAdmin as checkIsFinanceAdmin,
+  isManager as checkIsManager,
+} from '@/lib/roleUtils';
 import { extractErrorMessage, getRefId } from '@/lib/utils';
 import { isPendingLeaveStatus } from '@/lib/leaveStatus';
 import { queryKeys } from '@/constants/queryKeys';
@@ -22,6 +28,8 @@ export function usePendingApprovalsData() {
     queryClient.refetchQueries({ queryKey: ['pendingApprovals'] });
     queryClient.invalidateQueries({ queryKey: ['pendingApprovalsCount'] });
     queryClient.refetchQueries({ queryKey: ['pendingApprovalsCount'] });
+    queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
+    queryClient.invalidateQueries({ queryKey: ['leave-balances'] });
     queryClient.invalidateQueries({ queryKey: ['payroll-runs'] });
     queryClient.invalidateQueries({ queryKey: ['expense-claims'] });
     queryClient.invalidateQueries({ queryKey: ['notifications'] });
@@ -275,19 +283,32 @@ export function usePendingApprovalsData() {
 
   const isAdmin = checkIsAdmin(user);
   const isSuperAdmin = checkIsSuperAdmin(user);
+  const isHrAdmin = checkIsHrAdmin(user);
+  const isFinanceAdmin = checkIsFinanceAdmin(user);
 
   const pendingLeaves = data?.leaveRequests?.filter(l => {
-    const leaveEmpId = l.employeeId?._id || l.employeeId?.id || l.employeeId;
-    if (l.employee?.email === user?.email || leaveEmpId === currentUserId) return false;
+    const leaveEmpId = getRefId(l.employeeId);
+    if (l.employee?.email === user?.email || (leaveEmpId && leaveEmpId === currentUserId)) return false;
     return isPendingLeaveStatus(l.status);
   }) || [];
 
   const pendingProfiles = data?.profileUpdateRequests?.filter(p => {
+    const profEmpId = getRefId(p.employeeId);
+    if (profEmpId && profEmpId === currentUserId) return false;
     return p.status?.toUpperCase() === 'PENDING';
   }) || [];
 
-  const pendingOffboardings = data?.allOffboardings?.filter(o => o.status?.toUpperCase() === 'PENDING') || [];
-  const pendingProbations = data?.allProbationRequests?.filter(p => p.status?.toUpperCase() === 'PENDING') || [];
+  const pendingOffboardings = data?.allOffboardings?.filter(o => {
+    const offEmpId = getRefId(o.employeeId || o.employee);
+    if (offEmpId && offEmpId === currentUserId) return false;
+    return o.status?.toUpperCase() === 'PENDING';
+  }) || [];
+
+  const pendingProbations = data?.allProbationRequests?.filter(p => {
+    const probEmpId = getRefId(p.employeeId || p.employee);
+    if (probEmpId && probEmpId === currentUserId) return false;
+    return p.status?.toUpperCase() === 'PENDING';
+  }) || [];
   const pendingDepartments = data?.departments?.filter(d => d.status?.toUpperCase() === 'PENDING') || [];
   const pendingPayrollRuns = data?.payrollRuns || [];
   const pendingExpenses = data?.expenses || [];
@@ -308,17 +329,27 @@ export function usePendingApprovalsData() {
     pendingOffboardings.length;
 
   const getEmployeeName = (empId) => {
-    const emp = data?.employees?.find(e => (e.id || e._id) === empId);
+    const targetId = getRefId(empId);
+    if (typeof empId === 'object' && empId !== null && (empId.fullName || empId.full_name)) {
+      return empId.fullName || empId.full_name;
+    }
+    const emp = data?.employees?.find(e => (e.id || e._id) === targetId);
     return emp?.fullName || emp?.full_name || 'Unknown Employee';
   };
 
   const getEmployeeDept = (empId) => {
-    const emp = data?.employees?.find(e => (e.id || e._id) === empId);
-    return emp?.department?.name || emp?.departmentId?.name || (typeof emp?.departmentId === 'string' ? emp.departmentId : 'No Dept');
+    const targetId = getRefId(empId);
+    const emp = data?.employees?.find(e => (e.id || e._id) === targetId);
+    const rawDept = emp?.department?.name || emp?.departmentId?.name || emp?.departmentId;
+    if (typeof rawDept === 'string' && rawDept.trim() && !/^[a-f\d]{24}$/i.test(rawDept.trim())) {
+      return rawDept;
+    }
+    return 'No Dept';
   };
 
   const getEmployeeJobTitle = (empId) => {
-    const emp = data?.employees?.find(e => (e.id || e._id) === empId);
+    const targetId = getRefId(empId);
+    const emp = data?.employees?.find(e => (e.id || e._id) === targetId);
     return emp?.jobTitle || emp?.job_title || 'No Title';
   };
 
@@ -329,6 +360,8 @@ export function usePendingApprovalsData() {
     error,
     isAdmin,
     isSuperAdmin,
+    isHrAdmin,
+    isFinanceAdmin,
     isManager: checkIsManager(user),
     currentUserId,
     allEmployees,
