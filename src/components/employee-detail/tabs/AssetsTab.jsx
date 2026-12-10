@@ -9,7 +9,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { format } from "date-fns";
 
@@ -153,52 +152,15 @@ export default function AssetsTab({
                       )}
                     </div>
 
-                    <Dialog
-                      open={assetToRemove?.id === asset.id || assetToRemove?._id === asset._id}
-                      onOpenChange={(open) => !open && setAssetToRemove(null)}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setAssetToRemove(asset)}
+                      className="h-8 px-2.5 text-xs text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg gap-1"
                     >
-                      <DialogTrigger asChild>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setAssetToRemove(asset)}
-                          className="h-8 px-2.5 text-xs text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg gap-1"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Return</span>
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent className="max-w-md bg-white rounded-2xl p-6 border-slate-200/80 shadow-xl">
-                        <DialogHeader>
-                          <DialogTitle className="text-lg font-bold text-slate-900 font-heading">
-                            Return Hardware Asset
-                          </DialogTitle>
-                          <DialogDescription className="text-xs text-slate-500">
-                            Confirm return of &ldquo;{assetToRemove?.asset_name || assetToRemove?.name}&rdquo; from {employee?.fullName || employee?.full_name}. This device will become available in stock.
-                          </DialogDescription>
-                        </DialogHeader>
-                        <DialogFooter className="mt-5 flex items-center justify-end gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setAssetToRemove(null)}
-                            className="text-xs h-9 rounded-lg"
-                          >
-                            Cancel
-                          </Button>
-                          <Button
-                            size="sm"
-                            onClick={() => {
-                              onUnassignAsset(assetToRemove.id || assetToRemove._id, () => setAssetToRemove(null));
-                            }}
-                            disabled={isUnassigning}
-                            className="text-xs h-9 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold"
-                          >
-                            {isUnassigning ? "Returning..." : "Return to Stock"}
-                          </Button>
-                        </DialogFooter>
-                      </DialogContent>
-                    </Dialog>
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Return</span>
+                    </Button>
                   </div>
                 </div>
               );
@@ -206,6 +168,43 @@ export default function AssetsTab({
           </div>
         )}
       </div>
+
+      <Dialog
+        open={Boolean(assetToRemove)}
+        onOpenChange={(open) => !open && setAssetToRemove(null)}
+      >
+        <DialogContent className="max-w-md bg-white rounded-2xl p-6 border-slate-200/80 shadow-xl">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold text-slate-900 font-heading">
+              Return Hardware Asset
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Confirm return of &ldquo;{assetToRemove?.asset_name || assetToRemove?.name || "this asset"}&rdquo; from {employee?.fullName || employee?.full_name}. This device will become available in stock.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-5 flex items-center justify-end gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setAssetToRemove(null)}
+              className="text-xs h-9 rounded-lg"
+            >
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                if (!assetToRemove) return;
+                onUnassignAsset(assetToRemove.id || assetToRemove._id, () => setAssetToRemove(null));
+              }}
+              disabled={isUnassigning}
+              className="text-xs h-9 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold"
+            >
+              {isUnassigning ? "Returning..." : "Return to Stock"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

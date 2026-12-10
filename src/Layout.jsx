@@ -19,6 +19,7 @@ import { buildNavItems, isNavRouteActive } from "@/components/layout/navigationC
 import SidebarNavItems from "@/components/layout/SidebarNavItems";
 import SidebarUserMenu from "@/components/layout/SidebarUserMenu";
 import LayoutTopBar from "@/components/layout/LayoutTopBar";
+import EmailVerificationBanner from "@/components/layout/EmailVerificationBanner";
 
 function LayoutInner({ children }) {
   const location = useLocation();
@@ -218,6 +219,8 @@ function LayoutInner({ children }) {
           canSeeAdminViews={canSeeAdminViews}
           onResetBreadcrumb={handleResetBreadcrumb}
         />
+
+        <EmailVerificationBanner />
 
         <main className="flex-1 overflow-y-auto">
           <div className="p-4 md:p-8 max-w-7xl mx-auto w-full">{children}</div>

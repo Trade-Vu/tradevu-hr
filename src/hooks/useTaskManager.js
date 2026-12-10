@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { projectsApi, onboardingApi, employeesApi } from "@/api";
 import { toast } from "sonner";
-import { TASK_STATUSES, normalizeTaskStatus } from "@/constants/taskStatus";
+import { TASK_STATUSES, TASK_STATUS_CONFIG, normalizeTaskStatus } from "@/constants/taskStatus";
 import { queryKeys } from "@/constants/queryKeys";
 
 export function useTaskManager({ user, selectedTask, setSelectedTask }) {
@@ -99,13 +99,21 @@ export function useTaskManager({ user, selectedTask, setSelectedTask }) {
       const projId = rawEmpId ? `onboarding_${String(rawEmpId)}` : "onboarding";
       const status = normalizeTaskStatus(t.status, Boolean(t.isCompleted));
 
+      const assignedRole = String(t.requiredRole || t.assignedRole || t.ownerRole || "EMPLOYEE").toUpperCase();
+      const userRole = String(user?.role || "").toUpperCase();
+      const isPrivilegedAdmin = ["SUPER_ADMIN", "HR_ADMIN"].includes(userRole);
+      const canEdit =
+        isPrivilegedAdmin ||
+        assignedRole === "EMPLOYEE" ||
+        (assignedRole === "MANAGER" && userRole === "MANAGER");
+
       return {
         id: t._id || t.id,
         title: t.title || "Onboarding Task",
         description: t.description || (t.category ? `Category: ${t.category}` : ""),
         status,
         priority: (t.priority || "medium").toLowerCase(),
-        assigned_to: empName,
+        assigned_to: assignedRole === "EMPLOYEE" ? empName : assignedRole.replace(/_/g, " "),
         assigned_email: empEmail,
         project_id: projId,
         projectName: `Onboarding: ${empName}`,
@@ -113,7 +121,8 @@ export function useTaskManager({ user, selectedTask, setSelectedTask }) {
         due_date: t.dueDate || t.due_date,
         is_onboarding: true,
         taskType: t.taskType || "checkbox",
-        assignedRole: t.assignedRole || t.ownerRole || "EMPLOYEE",
+        assignedRole,
+        canEdit,
         completionRule: t.completionRule || "auto_on_submit",
         inputConfig: t.inputConfig,
         templateUrl: t.templateUrl,
@@ -124,7 +133,7 @@ export function useTaskManager({ user, selectedTask, setSelectedTask }) {
         notes: t.notes,
       };
     });
-  }, [rawOnboardingTasks, employees]);
+  }, [rawOnboardingTasks, employees, user?.role]);
 
   const allTasks = useMemo(
     () => [...normalizedProjectTasks, ...normalizedOnboardingTasks],
@@ -206,11 +215,12 @@ export function useTaskManager({ user, selectedTask, setSelectedTask }) {
   });
 
   const updateTaskMutation = useMutation({
-    mutationFn: async ({ task, newStatus, newPriority }) => {
-      const canonicalStatus = newStatus ? normalizeTaskStatus(newStatus) : undefined;
+    mutationFn: async ({ task, newStatus, newPriority, responseValue }) => {
+      const canonicalStatus = newStatus ? normalizeTaskStatus(newStatus) : normalizeTaskStatus(task.status);
       const payload = {};
-      if (canonicalStatus) payload.status = canonicalStatus;
+      if (newStatus || responseValue !== undefined) payload.status = canonicalStatus;
       if (newPriority) payload.priority = newPriority;
+      if (responseValue !== undefined) payload.responseValue = responseValue;
 
       if (task.is_onboarding) {
         return await onboardingApi.updateTask(task.id, payload);
@@ -218,7 +228,7 @@ export function useTaskManager({ user, selectedTask, setSelectedTask }) {
         return await projectsApi.updateTask(task.id, payload);
       }
     },
-    onMutate: async ({ task, newStatus, newPriority }) => {
+    onMutate: async ({ task, newStatus, newPriority, responseValue }) => {
       const canonicalStatus = newStatus ? normalizeTaskStatus(newStatus) : undefined;
       const queryKey = task.is_onboarding ? ["onboarding-tasks"] : ["project-tasks"];
       await queryClient.cancelQueries({ queryKey });
@@ -234,6 +244,7 @@ export function useTaskManager({ user, selectedTask, setSelectedTask }) {
               ...item,
               ...(canonicalStatus ? { status: canonicalStatus, isCompleted: canonicalStatus === TASK_STATUSES.DONE } : {}),
               ...(newPriority ? { priority: newPriority } : {}),
+              ...(responseValue !== undefined ? { responseValue } : {}),
             };
           }
           return item;
@@ -248,6 +259,7 @@ export function useTaskManager({ user, selectedTask, setSelectedTask }) {
               ...prev,
               ...(canonicalStatus ? { status: canonicalStatus } : {}),
               ...(newPriority ? { priority: newPriority } : {}),
+              ...(responseValue !== undefined ? { responseValue } : {}),
             };
           }
           return prev;
@@ -256,11 +268,21 @@ export function useTaskManager({ user, selectedTask, setSelectedTask }) {
 
       return { previousData, queryKey };
     },
+    onSuccess: (_, variables) => {
+      if (variables?.responseValue !== undefined) {
+        toast.success("Response submitted");
+      }
+    },
     onError: (error, variables, context) => {
       if (context?.queryKey && context?.previousData) {
         queryClient.setQueryData(context.queryKey, context.previousData);
       }
-      toast.error("Failed to update task");
+      const msg =
+        error?.raw?.response?.data?.message ||
+        error?.response?.data?.message ||
+        error?.message ||
+        "Failed to update task";
+      toast.error(Array.isArray(msg) ? msg.join(", ") : msg);
     },
     onSettled: () => {
       queryKeys.tasks.invalidateAll(queryClient);

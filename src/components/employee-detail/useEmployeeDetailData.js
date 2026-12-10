@@ -216,7 +216,8 @@ export function useEmployeeDetailData(employeeId, employeeDetail) {
           payGrade: data.payroll_details?.pay_grade || undefined,
           salaryChangeReason: data.payroll_details?.salary_change_reason || undefined,
           allowances: Array.isArray(data.allowances) ? data.allowances : undefined,
-          employeeClass: data.employeeClass || undefined
+          employeeClass: data.employeeClass || undefined,
+          role: data.role || undefined,
         };
         Object.keys(input).forEach(k => input[k] === undefined && delete input[k]);
       }

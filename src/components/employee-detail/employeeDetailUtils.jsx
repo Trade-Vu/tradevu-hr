@@ -238,6 +238,12 @@ export const getEmployeeDirtyPayload = (original, current) => {
     dirty.employeeClass = current.employeeClass;
   }
 
+  const origRole = (original.role || original.systemRole || 'EMPLOYEE').toUpperCase();
+  const currRole = (current.role || current.systemRole || origRole).toUpperCase();
+  if (origRole !== currRole && ['EMPLOYEE', 'HR_ADMIN', 'FINANCE_ADMIN'].includes(currRole)) {
+    dirty.role = currRole;
+  }
+
   const origStartDate = parseSafeDate(original.start_date || original.hireDate);
   const currStartDate = parseSafeDate(current.start_date);
   if (origStartDate !== currStartDate) {

@@ -30,6 +30,8 @@ export function usePendingApprovalsData() {
     queryClient.refetchQueries({ queryKey: ['pendingApprovalsCount'] });
     queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
     queryClient.invalidateQueries({ queryKey: ['leave-balances'] });
+    queryClient.invalidateQueries({ queryKey: ['my-leaves'] });
+    queryClient.invalidateQueries({ queryKey: ['my-leave-balances'] });
     queryClient.invalidateQueries({ queryKey: ['payroll-runs'] });
     queryClient.invalidateQueries({ queryKey: ['expense-claims'] });
     queryClient.invalidateQueries({ queryKey: ['notifications'] });
@@ -138,8 +140,13 @@ export function usePendingApprovalsData() {
 
   const { mutate: approveLeave, isPending: isApprovingLeave, variables: leaveAppVars } = useMutation({
     mutationFn: (variables) => approvalsApi.approveLeave(variables.id),
-    onSuccess: () => {
-      toast.success("Leave approved!");
+    onSuccess: (res) => {
+      const updated = res?.data || res;
+      if (updated?.status && isPendingLeaveStatus(updated.status)) {
+        toast.success("Step approved — awaiting next approver in chain.");
+      } else {
+        toast.success("Leave approved!");
+      }
       invalidate();
     },
     onError: handleError

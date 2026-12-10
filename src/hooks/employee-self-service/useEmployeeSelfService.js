@@ -83,7 +83,7 @@ export default function useEmployeeSelfService() {
   const { data: leaveRequests = [] } = useQuery({
     queryKey: ["my-leaves", employee?.id],
     queryFn: async () =>
-      listFrom(await leaveApi.getMyRequests()).map((l) => ({
+      listFrom(await leaveApi.getMyRequests({ page: 1, limit: 100 })).map((l) => ({
         ...l,
         id: l._id || l.id,
         leave_type: l.leaveTypeId?.name || l.leave_type || "Leave",
@@ -92,7 +92,6 @@ export default function useEmployeeSelfService() {
         status: l.status,
       })),
     enabled: !!employee,
-    initialData: [],
   });
   const empStatus = (employee?.employmentStatus || employee?.employment_status || "").toUpperCase();
   const isPreActive = [
@@ -120,26 +119,45 @@ export default function useEmployeeSelfService() {
   }, [rawLeaveTypes, employee, isPreActive]);
 
   const { data: leaveBalances = [] } = useQuery({
-    queryKey: ["my-leave-balances", employee?.id],
+    queryKey: ["leave-balances", employeeId],
     queryFn: async () => {
-      if (!employee?.id || isPreActive) return [];
-      const response = await leaveApi.getBalances(employee.id);
-      const normalized = Array.isArray(response) ? response : response?.data || response;
-      if (normalized && Array.isArray(normalized.balances))
-        return normalized.balances.map((balance) => ({
+      if (isPreActive) return [];
+      const currentYear = new Date().getFullYear();
+      const response = employeeId
+        ? await leaveApi.getBalances(employeeId, currentYear)
+        : await leaveApi.getMyBalance(currentYear);
+      const normalized = Array.isArray(response)
+        ? response
+        : response?.data?.balances
+          ? response.data
+          : response?.data || response;
+      const list = Array.isArray(normalized?.balances)
+        ? normalized.balances
+        : Array.isArray(normalized)
+          ? normalized
+          : [];
+      return list.map((balance) => {
+        const remaining =
+          balance.remaining ??
+          balance.available ??
+          balance.availableDays ??
+          balance.earnedLeave ??
+          balance.earnedDays ??
+          0;
+        return {
           ...balance,
           id: balance._id || balance.id,
           leaveTypeId: balance.leaveTypeId?._id || balance.leaveTypeId || balance.leaveType || "",
-          leaveType: balance.leaveTypeId?.name || balance.leaveType?.name || "Leave",
+          leaveType: balance.leaveTypeId?.name || balance.leaveType?.name || balance.leaveType || "Leave",
           totalEntitled: balance.allocated ?? balance.totalEntitled ?? 0,
           used: balance.used ?? 0,
           pending: balance.pending ?? 0,
-          available: balance.remaining ?? balance.available ?? 0,
-        }));
-      return Array.isArray(normalized) ? normalized : [];
+          available: Number(remaining) || 0,
+        };
+      });
     },
-    enabled: !!employee?.id && !isPreActive,
-    initialData: [],
+    enabled: Boolean(user) && !isPreActive,
+    refetchOnMount: "always",
   });
   const { data: attendance = [] } = useQuery({
     queryKey: ["my-attendance", employee?.id],
@@ -198,6 +216,7 @@ export default function useEmployeeSelfService() {
     onSuccess: () => {
       toast.success("Asset receipt confirmed successfully!");
       queryClient.invalidateQueries({ queryKey: ["my-assets"] });
+      queryClient.refetchQueries({ queryKey: ["my-assets"] });
       queryClient.invalidateQueries({ queryKey: ["assets"] });
     },
     onError: (err) => {
@@ -216,6 +235,7 @@ export default function useEmployeeSelfService() {
     onSuccess: () => {
       toast.warning("Asset record disputed. Flagged for HR review.");
       queryClient.invalidateQueries({ queryKey: ["my-assets"] });
+      queryClient.refetchQueries({ queryKey: ["my-assets"] });
       queryClient.invalidateQueries({ queryKey: ["assets"] });
     },
     onError: (err) => {

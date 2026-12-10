@@ -113,6 +113,8 @@ export function useLeaveOverviewForm({
   }, [selectedLeaveTypeObj, applicantEmployee]);
 
   const maxAllowedDays = useMemo(() => {
+    if (isLoadingApplicantBalances && !selectedBalance) return null;
+
     const balanceAvailable =
       typeof selectedBalance?.available === "number"
         ? selectedBalance.available
@@ -120,25 +122,12 @@ export function useLeaveOverviewForm({
         ? selectedBalance.remaining
         : null;
 
-    const balanceAllocated =
-      typeof selectedBalance?.allocated === "number"
-        ? selectedBalance.allocated
-        : typeof selectedBalance?.entitled === "number"
-        ? selectedBalance.entitled
-        : 0;
-
-    if (balanceAvailable !== null && (balanceAllocated > 0 || balanceAvailable > 0 || applicantAllocatedDays === 0)) {
-      return balanceAvailable;
+    if (balanceAvailable !== null) {
+      return Math.max(0, balanceAvailable);
     }
 
-    if (applicantAllocatedDays > 0) {
-      const used = Number(selectedBalance?.used || 0);
-      const pending = Number(selectedBalance?.pending || 0);
-      return Math.max(0, applicantAllocatedDays - used - pending);
-    }
-
-    return balanceAvailable;
-  }, [selectedBalance, applicantAllocatedDays]);
+    return null;
+  }, [selectedBalance, isLoadingApplicantBalances]);
 
   const exceedsBalance = useMemo(() => {
     if (applicantAllocatedDays === 0) return true;

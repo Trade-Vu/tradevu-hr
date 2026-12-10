@@ -75,7 +75,7 @@ export default function Employees() {
       const res = await employeesApi.getEmployees(params);
       const rawList = Array.isArray(res) ? res : res?.data || [];
       const list = rawList.filter(emp => !emp.isOrgOwner && !emp.is_organization_owner);
-      const meta = res?.meta || {};
+      const meta = res?.pagination || res?.meta || {};
 
       return {
         employees: list.map(emp => ({
@@ -147,6 +147,7 @@ export default function Employees() {
         basicSalary: parseFloat(employeeData.basic_salary) || 0,
         templateId: employeeData.template_id || undefined,
         employeeClass: employeeData.employeeClass || undefined,
+        role: employeeData.role || undefined,
         frontendUrl: window.location.origin,
       };
 
@@ -156,6 +157,7 @@ export default function Employees() {
       queryClient.invalidateQueries({ queryKey: ['employees'] });
       queryClient.invalidateQueries({ queryKey: ['paginatedEmployees'] });
       queryClient.invalidateQueries({ queryKey: ['allEmployees'] });
+      queryClient.invalidateQueries({ queryKey: ['employeeStats'] });
       queryKeys.tasks.invalidateAll(queryClient);
       queryClient.invalidateQueries({ queryKey: queryKeys.assets.all });
       queryClient.invalidateQueries({ queryKey: ['documents'] });
@@ -195,6 +197,8 @@ export default function Employees() {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['employees'] });
       queryClient.invalidateQueries({ queryKey: ['paginatedEmployees'] });
+      queryClient.invalidateQueries({ queryKey: ['allEmployees'] });
+      queryClient.invalidateQueries({ queryKey: ['employeeStats'] });
       queryKeys.tasks.invalidateAll(queryClient);
       setShowImportDialog(false);
       if (data?.created > 0) {
@@ -210,7 +214,7 @@ export default function Employees() {
 
 
   const currentEmployees = paginatedData?.employees || [];
-  const totalEmployees = paginatedData?.totalCount || 0;
+  const totalEmployees = employeeStats?.total ?? paginatedData?.totalCount ?? currentEmployees.length;
 
   const containerVariants = {
     hidden: { opacity: 0 },

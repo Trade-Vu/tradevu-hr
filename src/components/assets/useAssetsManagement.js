@@ -90,8 +90,11 @@ export function useAssetsManagement() {
     [employeesRaw]
   );
 
-  const invalidateAssets = () =>
+  const invalidateAssets = () => {
     queryClient.invalidateQueries({ queryKey: queryKeys.assets.all });
+    queryClient.refetchQueries({ queryKey: queryKeys.assets.catalog() });
+    queryClient.refetchQueries({ queryKey: queryKeys.assets.list() });
+  };
 
   const resetForm = () => {
     setEditingAsset(null);

@@ -18,6 +18,7 @@ import ProfileCompletionWizard from '@/pages/ProfileCompletionWizard';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import AcceptInvite from './pages/AcceptInvite';
+import VerifyEmail from './pages/VerifyEmail';
 
 import { PAGE_ROUTES } from '@/constants/pageRoutes';
 import { isAdmin, isSuperAdmin, isHrAdmin } from '@/lib/roleUtils';
@@ -54,6 +55,7 @@ const AuthenticatedApp = () => {
     currentPath.includes(PAGE_ROUTES.RESET_PASSWORD) || 
     currentPath.includes('/reset-password') || 
     currentPath.includes(PAGE_ROUTES.ACCEPT_INVITE) || 
+    currentPath.includes(PAGE_ROUTES.VERIFY_EMAIL) || 
     currentPath.includes(PAGE_ROUTES.REGISTER);
 
   // Show loading spinner while checking app public settings or auth
@@ -74,6 +76,7 @@ const AuthenticatedApp = () => {
         <Route path={PAGE_ROUTES.RESET_PASSWORD} element={<ResetPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path={PAGE_ROUTES.ACCEPT_INVITE} element={<AcceptInvite />} />
+        <Route path={PAGE_ROUTES.VERIFY_EMAIL} element={<VerifyEmail />} />
         <Route path={PAGE_ROUTES.REGISTER} element={Pages.Register ? <Pages.Register /> : <div>Register missing</div>} />
         <Route path={PAGE_ROUTES.HOME} element={Pages.Home ? <Pages.Home /> : <MainPage />} />
       </Routes>
@@ -164,7 +167,7 @@ function App() {
             <AuthenticatedApp />
           </Router>
           <Toaster />
-          <SonnerToaster />
+          <SonnerToaster position="top-right" richColors />
           <VisualEditAgent />
         </ErrorBoundary>
       </QueryClientProvider>

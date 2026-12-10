@@ -115,7 +115,10 @@ export default function EmployeeSelfService() {
   );
   // Total remaining across every leave type the org has configured, not just annual/sick -
   // LeaveTab renders the full per-type breakdown via the shared LeaveBalances component.
-  const totalLeaveRemaining = leaveBalances.reduce((sum, balance) => sum + (balance.available || 0), 0);
+  const totalLeaveRemaining = leaveBalances.reduce(
+    (sum, balance) => sum + Number(balance.available ?? balance.remaining ?? 0),
+    0,
+  );
   const monthAttendance = attendance.filter((item) => {
     const date = new Date(item.date);
     const now = new Date();
@@ -224,22 +227,12 @@ export default function EmployeeSelfService() {
               />
             </motion.div>
             <EmployeeSelfServiceAlerts
-              pendingTasksCount={service.pendingTasksCount}
-              hideBanner={service.hideBanner}
               isDraft={isDraft}
               hasBeenRejected={Boolean(rejectionRecord)}
               rejectionReason={rejectionRecord?.reason}
               isPendingApproval={isPendingApproval}
-              hasOnboardingTasks={service.pendingTasksCount > 0}
               isSubmittingProfile={service.submitProfileMutation.isPending}
-              isCompletingTasks={service.completeAllMutation.isPending}
-              onRemindLater={service.handleRemindLater}
-              onViewTasks={() => navigate(PAGE_ROUTES.TASK_MANAGER)}
-              onCompleteAll={service.handleCompleteAll}
               onSubmitForReview={submitForReview}
-              onOpenOnboarding={() => navigate(PAGE_ROUTES.TASK_MANAGER)}
-              notifications={service.dashboardNotifications}
-              onDismissNotification={(id) => service.markNotificationReadMutation.mutate(id)}
             />
           </>
         )}
@@ -295,22 +288,12 @@ export default function EmployeeSelfService() {
 
               {(isDraft || isPendingApproval || Boolean(rejectionRecord)) && (
                 <EmployeeSelfServiceAlerts
-                  pendingTasksCount={service.pendingTasksCount}
-                  hideBanner={service.hideBanner}
                   isDraft={isDraft}
                   hasBeenRejected={Boolean(rejectionRecord)}
                   rejectionReason={rejectionRecord?.reason}
                   isPendingApproval={isPendingApproval}
-                  hasOnboardingTasks={service.pendingTasksCount > 0}
                   isSubmittingProfile={service.submitProfileMutation.isPending}
-                  isCompletingTasks={service.completeAllMutation.isPending}
-                  onRemindLater={service.handleRemindLater}
-                  onViewTasks={() => navigate(PAGE_ROUTES.TASK_MANAGER)}
-                  onCompleteAll={service.handleCompleteAll}
                   onSubmitForReview={submitForReview}
-                  onOpenOnboarding={() => navigate(PAGE_ROUTES.TASK_MANAGER)}
-                  notifications={[]}
-                  onDismissNotification={(id) => service.markNotificationReadMutation.mutate(id)}
                 />
               )}
 

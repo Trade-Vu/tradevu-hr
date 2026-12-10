@@ -13,9 +13,9 @@ export default function EmployeeDirectoryFilters({
   setViewMode,
 }) {
   return (
-    <div className="p-4 bg-white border shadow-sm rounded-2xl border-slate-200/60">
-      <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
-        <div className="flex flex-col w-full gap-3 sm:flex-row md:w-auto">
+    <div className="p-3.5 sm:p-4 bg-white border shadow-xs rounded-2xl border-slate-200/80">
+      <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
+        <div className="flex flex-col w-full gap-2.5 sm:flex-row md:w-auto">
           <div className="relative flex-1 sm:w-72">
             <Search className="absolute w-4 h-4 transform -translate-y-1/2 left-3 top-1/2 text-slate-400" />
             <Input
@@ -34,7 +34,7 @@ export default function EmployeeDirectoryFilters({
           />
         </div>
 
-        <div className="flex gap-1.5 bg-slate-100 p-1 rounded-lg">
+        <div className="flex self-end md:self-auto gap-1.5 bg-slate-100 p-1 rounded-lg shrink-0">
           <Button
             variant={viewMode === 'list' ? 'default' : 'ghost'}
             size="sm"

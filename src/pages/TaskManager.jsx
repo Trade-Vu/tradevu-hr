@@ -3,6 +3,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
+import { toast } from "sonner";
 import { TASK_STATUSES, normalizeTaskStatus } from "@/constants/taskStatus";
 
 // Custom Hook (Clean Architecture)
@@ -150,6 +151,10 @@ export default function TaskManager() {
     const task = allTasks.find((t) => t.id === taskId);
 
     if (task && normalizeTaskStatus(task.status) !== newStatus) {
+      if (task.canEdit === false) {
+        toast.error(`This task is assigned to ${String(task.assignedRole || "HR Admin").replace(/_/g, " ")} and cannot be moved by your role.`);
+        return;
+      }
       updateTaskMutation.mutate({ task, newStatus });
     }
   };
@@ -270,6 +275,9 @@ export default function TaskManager() {
         onClose={() => setSelectedTask(null)}
         onUpdateStatus={(task, newStatus) => updateTaskMutation.mutate({ task, newStatus })}
         onUpdatePriority={(task, newPriority) => updateTaskMutation.mutate({ task, newPriority })}
+        onSubmitResponse={(task, responseValue, newStatus) =>
+          updateTaskMutation.mutate({ task, responseValue, newStatus })
+        }
         onDeleteTask={(task) => deleteTaskMutation.mutate(task)}
         isDeleting={deleteTaskMutation.isPending}
       />

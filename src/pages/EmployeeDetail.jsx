@@ -193,9 +193,9 @@ export default function EmployeeDetail({ employeeIdProp, employeeDetail, onClose
         isResendingInvite={resendInviteMutation.isPending}
       />
 
-      <div className={`flex ${isModal ? 'flex-1 overflow-hidden' : ''} bg-white`}>
-        <div className={`w-64 border-r border-slate-200/60 bg-slate-50/50 p-4 shrink-0 ${isModal ? 'overflow-y-auto' : ''}`}>
-          <div className="space-y-1.5">
+      <div className={`flex flex-col lg:flex-row ${isModal ? 'flex-1 overflow-hidden' : ''} bg-white`}>
+        <div className={`w-full lg:w-60 border-b lg:border-b-0 lg:border-r border-slate-200/60 bg-slate-50/50 p-3 lg:p-4 shrink-0 ${isModal ? 'overflow-y-auto' : ''}`}>
+          <div className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-x-visible pb-1 lg:pb-0">
             {menuItems.map(item => {
               const Icon = item.icon;
               const isActive = activeSection === item.id;
@@ -203,12 +203,12 @@ export default function EmployeeDetail({ employeeIdProp, employeeDetail, onClose
                 <button
                   key={item.id}
                   onClick={() => setActiveSection(item.id)}
-                  className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all text-sm font-medium ${isActive
+                  className={`shrink-0 lg:w-full flex items-center gap-2.5 lg:gap-3 px-3.5 lg:px-4 py-2 lg:py-2.5 rounded-xl transition-all text-xs sm:text-sm font-medium whitespace-nowrap ${isActive
                     ? 'bg-white text-indigo-600 shadow-sm border border-slate-200/60'
                     : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 border border-transparent'
                     }`}
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-indigo-600' : 'text-slate-400'}`} />
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-indigo-600' : 'text-slate-400'}`} />
                   <span>{item.label}</span>
                 </button>
               );
@@ -216,12 +216,12 @@ export default function EmployeeDetail({ employeeIdProp, employeeDetail, onClose
           </div>
         </div>
 
-        <div className={`flex-1 p-8 ${isModal ? 'overflow-y-auto' : ''}`}>
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold text-slate-900">
+        <div className={`flex-1 min-w-0 p-4 sm:p-6 lg:p-8 ${isModal ? 'overflow-y-auto' : ''}`}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 truncate">
               {menuItems.find(m => m.id === activeSection)?.label}
             </h2>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center flex-wrap gap-2 shrink-0">
               {canResendInvite && !isEditing && (
                 <Button
                   type="button"
@@ -258,13 +258,20 @@ export default function EmployeeDetail({ employeeIdProp, employeeDetail, onClose
               )}
               <Button
                 variant={isEditing && hasChanges ? "default" : "outline"}
-                onClick={() => isEditing ? handleSave() : setIsEditing(true)}
+                onClick={() => {
+                  if (isEditing) {
+                    handleSave();
+                  } else if (employee) {
+                    setEditData(employee);
+                    setIsEditing(true);
+                  }
+                }}
                 className={`gap-2 transition-all ${
                   isEditing && hasChanges 
-                    ? "bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm font-medium" 
+                    ? "bg-slate-900 hover:bg-slate-800 text-white shadow-xs font-medium" 
                     : ""
                 }`}
-                disabled={updateEmployeeMutation.isPending || (isEditing && isPrivateSameAsWork)}
+                disabled={!employee || updateEmployeeMutation.isPending || (isEditing && isPrivateSameAsWork)}
               >
                 {isEditing ? (
                   <>

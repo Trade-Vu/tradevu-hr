@@ -33,6 +33,20 @@ const EMPLOYMENT_STATUS_OPTIONS = [
   { value: "ARCHIVED", label: "Archived" },
 ];
 
+const SYSTEM_ROLE_OPTIONS = [
+  { value: "EMPLOYEE", label: "Employee (Standard Access)" },
+  { value: "HR_ADMIN", label: "HR Admin" },
+  { value: "FINANCE_ADMIN", label: "Finance Admin" },
+];
+
+const SYSTEM_ROLE_DISPLAY = {
+  SUPER_ADMIN: { label: "Super Admin", className: "bg-purple-100 text-purple-800 border-purple-200" },
+  HR_ADMIN: { label: "HR Admin", className: "bg-emerald-100 text-emerald-800 border-emerald-200" },
+  FINANCE_ADMIN: { label: "Finance Admin", className: "bg-blue-100 text-blue-800 border-blue-200" },
+  MANAGER: { label: "Manager", className: "bg-amber-100 text-amber-800 border-amber-200" },
+  EMPLOYEE: { label: "Employee", className: "bg-slate-100 text-slate-700 border-slate-200" },
+};
+
 function FormField({ label, className = "", children }) {
   return (
     <div className={`space-y-2 ${className}`}>
@@ -79,8 +93,8 @@ function HistoryTable({ title, columns, data = [], emptyText, rowKey }) {
     <div className="space-y-4">
       <h4 className="font-medium text-slate-800">{title}</h4>
       {data && data.length > 0 ? (
-        <div className="overflow-hidden bg-white border rounded-lg shadow-sm border-slate-200">
-          <table className="w-full text-sm text-left">
+        <div className="overflow-x-auto bg-white border rounded-lg shadow-sm border-slate-200">
+          <table className="w-full min-w-[540px] text-sm text-left">
             <thead className="border-b bg-slate-50 border-slate-200 text-slate-700">
               <tr>
                 {columns.map((col, idx) => (
@@ -172,11 +186,15 @@ export default function JobDataTab({
     {
       icon: ShieldCheck,
       label: "System Role",
-      value: (
-        <Badge className={employee.isHrAdmin ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : employee.isSuperAdmin ? 'bg-purple-100 text-purple-800 border-purple-200' : 'bg-slate-100 text-slate-700 border-slate-200'}>
-          {employee.isHrAdmin ? 'HR Admin' : employee.isSuperAdmin ? 'Super Admin' : 'Employee'}
-        </Badge>
-      )
+      value: (() => {
+        const currentRole = String(employee.role || employee.systemRole || (employee.isSuperAdmin ? 'SUPER_ADMIN' : employee.isHrAdmin ? 'HR_ADMIN' : 'EMPLOYEE')).toUpperCase();
+        const roleMeta = SYSTEM_ROLE_DISPLAY[currentRole] || SYSTEM_ROLE_DISPLAY.EMPLOYEE;
+        return (
+          <Badge className={roleMeta.className}>
+            {roleMeta.label}
+          </Badge>
+        );
+      })()
     },
   ];
 
@@ -320,6 +338,18 @@ export default function JobDataTab({
             onValueChange={(value) => setEditData(prev => ({ ...prev, manager_id: value === 'NONE' ? '' : value }))}
             options={managerOptions}
           />
+
+          {isSuperAdmin && !employee.isSuperAdmin && !employee.isOrgOwner && (
+            <FormSelect
+              label="System Role (Super Admin Only)"
+              placeholder="Select system role"
+              value={String(editData.role || editData.systemRole || 'EMPLOYEE').toUpperCase() === 'MANAGER'
+                ? 'EMPLOYEE'
+                : String(editData.role || editData.systemRole || 'EMPLOYEE').toUpperCase()}
+              onValueChange={(value) => setEditData(prev => ({ ...prev, role: value, systemRole: value }))}
+              options={SYSTEM_ROLE_OPTIONS}
+            />
+          )}
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">

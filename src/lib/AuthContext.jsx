@@ -4,6 +4,7 @@ import { usersApi } from '@/api/users.api';
 import { PAGE_ROUTES } from '@/constants/pageRoutes';
 import { appParams } from '@/lib/app-params';
 import { isSuperAdmin } from '@/lib/roleUtils';
+import { queryClientInstance } from '@/lib/query-client';
 
 const AuthContext = createContext();
 
@@ -98,6 +99,7 @@ export const AuthProvider = ({ children }) => {
     setIsAuthenticated(false);
     localStorage.removeItem('token');
     localStorage.removeItem('tradevu_view_mode');
+    queryClientInstance.clear();
 
     if (shouldRedirect) {
       window.location.href = PAGE_ROUTES.LOGIN;
@@ -123,6 +125,7 @@ export const AuthProvider = ({ children }) => {
 
   // Mocking the checkAppState function since we don't use base44 app state anymore
   const checkAppState = async () => {
+    queryClientInstance.clear();
     await checkUserAuth();
   };
 

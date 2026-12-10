@@ -55,7 +55,8 @@ export default function AssetCatalogTab({ onIssueFromCatalog }) {
       return assetsApi.createCatalogItem(payload);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.assets.catalog() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.assets.all });
+      queryClient.refetchQueries({ queryKey: queryKeys.assets.catalog() });
       toast.success(editingItem ? "Catalog item updated." : "Catalog item added.");
       setDialogOpen(false);
       setEditingItem(null);
@@ -67,7 +68,8 @@ export default function AssetCatalogTab({ onIssueFromCatalog }) {
   const deleteMutation = useMutation({
     mutationFn: (item) => assetsApi.deleteCatalogItem(item._id || item.id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.assets.catalog() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.assets.all });
+      queryClient.refetchQueries({ queryKey: queryKeys.assets.catalog() });
       toast.success("Catalog item deleted.");
       setDeletingItem(null);
     },
@@ -122,8 +124,8 @@ export default function AssetCatalogTab({ onIssueFromCatalog }) {
         </Button>
       </div>
 
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <Table>
+      <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <Table className="min-w-[640px]">
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>

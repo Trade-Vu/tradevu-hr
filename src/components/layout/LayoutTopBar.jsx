@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import NotificationBell from "./NotificationBell";
 
 export default function LayoutTopBar({
   currentParentItem,
@@ -64,6 +65,7 @@ export default function LayoutTopBar({
       </div>
 
       <div className="flex items-center gap-2.5">
+        <NotificationBell />
         {canSwitchViews && (
           <Badge
             variant="outline"

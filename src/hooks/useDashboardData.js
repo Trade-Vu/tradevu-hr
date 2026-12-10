@@ -69,9 +69,9 @@ export function useDashboardData() {
     placeholderData: (prev) => prev,
   });
 
-  // 3. Pending Approval Counts
+  // 3. Pending Approval Counts (shared key with Layout SSE stream)
   const { data: pendingCounts = {}, isLoading: loadingPendingCounts } = useQuery({
-    queryKey: ['pending-counts-dashboard'],
+    queryKey: ['pendingApprovalsCount'],
     queryFn: async () => {
       try {
         const res = await approvalsApi.getPendingCounts();

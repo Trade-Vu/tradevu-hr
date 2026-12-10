@@ -13,6 +13,7 @@ const BASE_ROUTES = {
   FORGOT_PASSWORD: '/forgot-password',
   RESET_PASSWORD: '/resetpassword',
   ACCEPT_INVITE: '/accept-invite',
+  VERIFY_EMAIL: '/verify-email',
 
   // Core & Setup
   DASHBOARD: '/dashboard',

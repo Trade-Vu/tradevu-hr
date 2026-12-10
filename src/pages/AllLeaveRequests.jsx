@@ -165,6 +165,8 @@ export default function AllLeaveRequests() {
   const invalidateLeaveQueries = () => {
     queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
     queryClient.invalidateQueries({ queryKey: ['leave-balances'] });
+    queryClient.invalidateQueries({ queryKey: ['my-leaves'] });
+    queryClient.invalidateQueries({ queryKey: ['my-leave-balances'] });
     queryClient.invalidateQueries({ queryKey: ['pendingApprovals'] });
     queryClient.refetchQueries({ queryKey: ['pendingApprovals'] });
     queryClient.invalidateQueries({ queryKey: ['pendingApprovalsCount'] });
@@ -208,13 +210,21 @@ export default function AllLeaveRequests() {
         ? await approvalsApi.approveLeave(id)
         : await approvalsApi.rejectLeave(id, data.reason || 'Rejected by HR');
     },
-    onSuccess: (_, variables) => {
+    onSuccess: (res, variables) => {
       invalidateLeaveQueries();
       setEditingLeave(null);
       setShowForm(false);
       setConfirmState(null);
-      const actionText = variables.data?.status === 'approved' ? 'approved' : 'rejected';
-      toast.success(`Leave request ${actionText} successfully.`);
+      const updated = res?.data || res;
+      if (variables.data?.status === 'approved') {
+        if (updated?.status && isPendingLeaveStatus(updated.status)) {
+          toast.success('Step approved — awaiting next approver in the approval chain.');
+        } else {
+          toast.success('Leave request approved successfully.');
+        }
+      } else {
+        toast.success('Leave request rejected successfully.');
+      }
     },
     onError: (error) => {
       toast.error(extractErrorMessage(error, "Failed to update leave request."));

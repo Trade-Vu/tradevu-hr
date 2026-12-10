@@ -4,14 +4,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { UserPlus, Mail, Briefcase, Calendar, FileText, UserCheck } from "lucide-react";
+import { UserPlus, Briefcase, FileText, ShieldCheck } from "lucide-react";
 import { useQuery } from '@tanstack/react-query';
 import { organizationsApi, employeesApi } from '@/api';
 import { normalizeEmployeeClasses } from '@/lib/formOptions';
-import { isEligibleManager, formatManagerOption } from '@/lib/roleUtils';
-import { toast } from 'sonner';
+import { isEligibleManager, formatManagerOption, isSuperAdmin } from '@/lib/roleUtils';
+import { useAuth } from '@/lib/AuthContext';
 
 export default function AddEmployeeForm({ templates = [], departments = [], onSubmit, onCancel, isSubmitting }) {
+  const { user } = useAuth();
+  const canAssignSystemRole = isSuperAdmin(user);
   const { data: orgData } = useQuery({
     queryKey: ['organization', 'me'],
     queryFn: async () => {
@@ -65,7 +67,8 @@ export default function AddEmployeeForm({ templates = [], departments = [], onSu
     status: "not_started",
     progress_percentage: 0,
     employment_type: "FULL_TIME",
-    employeeClass: ""
+    employeeClass: "",
+    role: "EMPLOYEE",
   });
 
   const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email?.trim() || '');
@@ -99,6 +102,7 @@ export default function AddEmployeeForm({ templates = [], departments = [], onSu
     if (!isFormValid) return;
     const submissionData = {
       ...formData,
+      role: canAssignSystemRole ? (formData.role || 'EMPLOYEE') : undefined,
       manager_id: formData.manager_id && formData.manager_id !== 'none' ? formData.manager_id : undefined,
       template_id: formData.template_id && formData.template_id !== 'none' ? formData.template_id : undefined,
     };
@@ -110,14 +114,16 @@ export default function AddEmployeeForm({ templates = [], departments = [], onSu
   };
 
   return (
-    <Card className="max-w-3xl mx-auto shadow-lg border-slate-200">
-      <CardHeader className="border-b border-slate-200 bg-gradient-to-r from-blue-50 to-indigo-50">
-        <CardTitle className="flex items-center gap-2 text-2xl">
-          <UserPlus className="w-6 h-6 text-blue-600" />
-          New Employee Information
+    <Card className="max-w-3xl mx-auto border shadow-xs rounded-2xl border-slate-200/80 bg-white overflow-hidden">
+      <CardHeader className="px-4 py-4 sm:px-6 sm:py-5 border-b border-slate-200/80 bg-white">
+        <CardTitle className="flex items-center gap-2.5 text-lg sm:text-xl font-heading font-bold text-slate-900">
+          <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-slate-100 text-slate-700 shrink-0">
+            <UserPlus className="w-4 h-4" />
+          </div>
+          <span>New Employee Information</span>
         </CardTitle>
       </CardHeader>
-      <CardContent className="p-8">
+      <CardContent className="p-4 sm:p-6">
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Personal Information */}
           <div className="space-y-4">
@@ -248,6 +254,30 @@ export default function AddEmployeeForm({ templates = [], departments = [], onSu
                   </SelectContent>
                 </Select>
               </div>
+              {canAssignSystemRole && (
+                <div className="space-y-2 md:col-span-2">
+                  <div className="flex items-center justify-between h-5">
+                    <Label htmlFor="system_role" className="flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 text-slate-500" />
+                      System Role
+                    </Label>
+                    <span className="text-xs text-slate-400">Super Admin only</span>
+                  </div>
+                  <Select value={formData.role || 'EMPLOYEE'} onValueChange={(value) => handleChange("role", value)}>
+                    <SelectTrigger id="system_role">
+                      <SelectValue placeholder="Select system role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="EMPLOYEE">Employee (Standard Access)</SelectItem>
+                      <SelectItem value="HR_ADMIN">HR Admin (Workforce &amp; Leave Management)</SelectItem>
+                      <SelectItem value="FINANCE_ADMIN">Finance Admin (Payroll &amp; Expenses)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-slate-500">
+                    Controls workspace-level administrative permissions granted when this user accepts their invite.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
@@ -288,18 +318,18 @@ export default function AddEmployeeForm({ templates = [], departments = [], onSu
           </div>
 
           {/* Actions */}
-          <div className="flex justify-end gap-3 pt-6 border-t border-slate-200">
-            <Button type="button" variant="outline" onClick={onCancel} isLoading={isSubmitting}>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-5 border-t border-slate-200/80">
+            <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting} className="w-full sm:w-auto">
               Cancel
             </Button>
             <Button 
               type="submit" 
               isLoading={isSubmitting}
               disabled={!isFormValid || isSubmitting}
-              className={`transition-all duration-200 ${
+              className={`w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white transition-all duration-200 ${
                 !isFormValid 
-                ? 'opacity-90 cursor-not-allowed filter  select-none hover:bg-primary'
-                : 'shadow-md hover:shadow-lg'
+                ? 'opacity-60 cursor-not-allowed select-none'
+                : 'shadow-xs'
               }`}
             >
               {isSubmitting ? "Creating..." : "Create Employee"}

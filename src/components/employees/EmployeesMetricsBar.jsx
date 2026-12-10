@@ -15,7 +15,7 @@ export default function EmployeesMetricsBar({
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {[1, 2, 3, 4].map((i) => (
           <div key={i} className="h-20 rounded-xl bg-slate-100 animate-pulse border border-slate-200/60" />
         ))}
@@ -63,7 +63,7 @@ export default function EmployeesMetricsBar({
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       {items.map((item) => {
         const Icon = item.icon;
         const isSelected = currentFilter === item.id;
@@ -100,7 +100,7 @@ export default function EmployeesMetricsBar({
                 </div>
               </div>
 
-              <div className="mt-2 flex items-baseline gap-2">
+              <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                 <span className="text-xl sm:text-2xl font-bold font-heading text-slate-900 tracking-tight">
                   {item.value}
                 </span>

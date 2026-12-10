@@ -28,6 +28,14 @@ export const authApi = {
   getInviteDetails: async (token) => {
     return apiClient.get(`/auth/invite/${token}`);
   },
+
+  verifyEmail: async (token) => {
+    return apiClient.post('/auth/verify-email', { token });
+  },
+
+  resendVerification: async () => {
+    return apiClient.post('/auth/resend-verification');
+  },
 };
 
 export default authApi;

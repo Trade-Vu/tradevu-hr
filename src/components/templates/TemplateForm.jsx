@@ -119,8 +119,10 @@ export default function TemplateForm({
         onRemoveDocument={removeDocument}
       />
 
+      <div className="h-16 sm:h-4" aria-hidden="true" />
+
       {/* 4. Sticky Form Action Footer */}
-      <div className="fixed sm:sticky bottom-0 left-0 right-0 z-30 py-3 px-4 sm:px-6 bg-white/95 backdrop-blur-md border border-slate-200/90 sm:rounded-xl shadow-sm">
+      <div className="fixed sm:sticky bottom-0 sm:bottom-3 left-0 right-0 z-30 py-3 px-4 sm:px-6 bg-white/95 backdrop-blur-md border border-slate-200/90 sm:rounded-xl shadow-sm">
         <div className="flex items-center justify-between gap-4">
           <div className="text-xs text-slate-500 hidden sm:flex items-center gap-2">
             <span>{formData.tasks.length} {formData.tasks.length === 1 ? "task" : "tasks"}</span>
