@@ -5,7 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { CardSpotlight } from '@/components/ui/card-spotlight';
 import { Button } from '@/components/ui/button';
 
-export default function LeaveBalances({ leaveBalances = [], leaveTypes = [], isAdmin = false }) {
+export default function LeaveBalances({ leaveBalances = [], leaveTypes = [], isAdmin = false, isLoading = false }) {
   if (isAdmin) {
     if (leaveTypes.length === 0) {
       return (
@@ -59,6 +59,19 @@ export default function LeaveBalances({ leaveBalances = [], leaveTypes = [], isA
             </CardSpotlight>
           );
         })}
+      </div>
+    );
+  }
+
+  if (!isAdmin && isLoading && leaveBalances.length === 0) {
+    return (
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[1, 2, 3, 4].map((i) => (
+          <div
+            key={i}
+            className="h-[92px] rounded-xl bg-slate-100/80 animate-pulse border border-slate-200/60"
+          />
+        ))}
       </div>
     );
   }

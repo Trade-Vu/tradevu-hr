@@ -119,7 +119,7 @@ export default function LeaveOverview() {
     }
   });
 
-  const { data: leaveBalances = [], refetch: refetchBalances } = useQuery({
+  const { data: leaveBalances = [], isLoading: isLoadingBalances, refetch: refetchBalances } = useQuery({
     queryKey: ['leave-balances', activeEmployeeId],
     queryFn: async () => {
       const res = activeEmployeeId
@@ -225,7 +225,7 @@ export default function LeaveOverview() {
           <p className="text-xs text-slate-500 mt-0.5">
             {isAdmin
               ? "Active leave categories and annual quotas configured for your organization."
-              : "Your available leave days, accrued entitlement, and pending requests for the year."}
+              : "Your available leave days, configured entitlement, and pending requests for the year."}
           </p>
         </div>
 
@@ -264,7 +264,12 @@ export default function LeaveOverview() {
         )}
       </div>
 
-      <LeaveBalances leaveBalances={leaveBalances} leaveTypes={leaveTypes} isAdmin={isAdmin} />
+      <LeaveBalances
+        leaveBalances={leaveBalances}
+        leaveTypes={leaveTypes}
+        isAdmin={isAdmin}
+        isLoading={isLoadingBalances}
+      />
 
       {/* Request Form Modal */}
       <LeaveOverviewFormCard

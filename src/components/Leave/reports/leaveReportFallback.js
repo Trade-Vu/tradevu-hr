@@ -1,7 +1,5 @@
-import { calculateLeaveBalance } from "@/lib/leaveEngine";
-
 /**
- * Client-side fallback calculation using calculateLeaveBalance if backend preview is offline.
+ * Client-side fallback calculation using configured leave days if backend preview is offline.
  */
 export function generateClientFallbackPreview({ employees = [], leaveTypes = [], params }) {
   const { reportType, scope, scopeIds = [], dateRange, leaveTypeId } = params;
@@ -67,23 +65,7 @@ export function generateClientFallbackPreview({ employees = [], leaveTypes = [],
     const confDateStr = confDate ? new Date(confDate).toISOString().split("T")[0] : "N/A";
 
     scopedLeaveTypes.forEach((lt) => {
-      const contractDays = Number(lt.daysPerYear || 20);
-      const calcResult = calculateLeaveBalance(
-        {
-          confirmationDate: confDate,
-          leaveTaken: 0,
-          pendingDays: 0,
-          isAccrualEnabled: true,
-        },
-        {
-          contractAnnualLeaveDays: contractDays,
-          daysPerYear: contractDays,
-          roundingPolicy: "TWO_DECIMAL_PLACES",
-          isAccrualEnabled: true,
-        },
-        new Date(dateRange.endDate || new Date()),
-        { year: Number(year) }
-      );
+      const contractDays = Number(lt.defaultDays ?? lt.daysPerYear ?? 0);
 
       rows.push([
         emp.employeeCode || emp.id || "EMP",
@@ -95,11 +77,11 @@ export function generateClientFallbackPreview({ employees = [], leaveTypes = [],
         confStatus,
         confDateStr,
         lt.name,
-        calcResult.entitledDays,
-        calcResult.earnedLeave,
+        contractDays,
+        contractDays,
         0,
         0,
-        calcResult.available,
+        contractDays,
       ]);
     });
   });
