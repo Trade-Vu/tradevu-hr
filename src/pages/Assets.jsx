@@ -1,5 +1,5 @@
 import React from "react";
-import { Plus, SlidersHorizontal, ArrowUpRight } from "lucide-react";
+import { Plus, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CardSpotlight } from "@/components/ui/card-spotlight";
 import { useAssetsManagement } from "@/components/assets/useAssetsManagement";
@@ -23,26 +23,16 @@ export default function Assets() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start md:self-auto">
-          <Button
-            variant="outline"
-            onClick={() => vm.setIsConfigOpen(true)}
-            className="h-9 px-3.5 text-xs font-medium rounded-lg gap-1.5 cursor-pointer"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>Configure</span>
-          </Button>
-          <Button
-            onClick={() => {
-              vm.resetForm();
-              vm.setIsFormOpen(true);
-            }}
-            className="h-9 px-4 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg shadow-sm gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add & Assign Asset</span>
-          </Button>
-        </div>
+        <Button
+          onClick={() => {
+            vm.resetForm();
+            vm.setIsFormOpen(true);
+          }}
+          className="h-9 px-4 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg shadow-sm gap-1.5 cursor-pointer self-start md:self-auto"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Add & Assign Asset</span>
+        </Button>
       </div>
 
       {/* KPI Spotlight Cards */}
@@ -114,6 +104,7 @@ export default function Assets() {
         editingAsset={vm.editingAsset}
         formData={vm.formData}
         setFormData={vm.setFormData}
+        catalogItems={vm.catalogData}
         employeesList={vm.employeesList}
         isSaving={vm.isSavingAsset}
         onSubmit={vm.submitAssetForm}
@@ -131,11 +122,6 @@ export default function Assets() {
         setResolutionNotes={vm.setResolutionNotes}
         isResolvingDispute={vm.isResolvingDispute}
         onConfirmResolve={vm.confirmResolveDispute}
-        isConfigOpen={vm.isConfigOpen}
-        setIsConfigOpen={vm.setIsConfigOpen}
-        assetConfig={vm.assetConfig}
-        setAssetConfig={vm.setAssetConfig}
-        onSaveConfig={vm.saveAssetConfig}
         returningAsset={vm.returningAsset}
         setReturningAsset={vm.setReturningAsset}
         returnForm={vm.returnForm}

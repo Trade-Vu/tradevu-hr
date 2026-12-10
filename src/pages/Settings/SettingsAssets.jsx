@@ -1,6 +1,6 @@
 import React from "react";
 import { useSearchParams } from "react-router-dom";
-import { Plus, SlidersHorizontal, ArrowUpRight, Laptop, Package } from "lucide-react";
+import { Plus, ArrowUpRight, Laptop, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CardSpotlight } from "@/components/ui/card-spotlight";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -23,6 +23,7 @@ export default function SettingsAssets() {
     vm.resetForm();
     vm.setFormData((prev) => ({
       ...prev,
+      catalogItemId: catalogItem._id || catalogItem.id || "",
       name: catalogItem.name || "",
       type: catalogItem.type || "laptop",
       notes: catalogItem.description || "",
@@ -43,26 +44,16 @@ export default function SettingsAssets() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start md:self-auto">
-          <Button
-            variant="outline"
-            onClick={() => vm.setIsConfigOpen(true)}
-            className="h-9 px-3.5 text-xs font-medium rounded-lg gap-1.5 cursor-pointer"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>Configure</span>
-          </Button>
-          <Button
-            onClick={() => {
-              vm.resetForm();
-              vm.setIsFormOpen(true);
-            }}
-            className="h-9 px-4 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg shadow-sm gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add & Assign Asset</span>
-          </Button>
-        </div>
+        <Button
+          onClick={() => {
+            vm.resetForm();
+            vm.setIsFormOpen(true);
+          }}
+          className="h-9 px-4 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg shadow-sm gap-1.5 cursor-pointer self-start md:self-auto"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Add & Assign Asset</span>
+        </Button>
       </header>
 
       <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
@@ -152,9 +143,11 @@ export default function SettingsAssets() {
         editingAsset={vm.editingAsset}
         formData={vm.formData}
         setFormData={vm.setFormData}
+        catalogItems={vm.catalogData}
         employeesList={vm.employeesList}
         isSaving={vm.isSavingAsset}
         onSubmit={vm.submitAssetForm}
+        onGoToCatalog={() => handleTabChange("catalog")}
       />
 
       <AssetModals
@@ -168,11 +161,6 @@ export default function SettingsAssets() {
         setResolutionNotes={vm.setResolutionNotes}
         isResolvingDispute={vm.isResolvingDispute}
         onConfirmResolve={vm.confirmResolveDispute}
-        isConfigOpen={vm.isConfigOpen}
-        setIsConfigOpen={vm.setIsConfigOpen}
-        assetConfig={vm.assetConfig}
-        setAssetConfig={vm.setAssetConfig}
-        onSaveConfig={vm.saveAssetConfig}
         returningAsset={vm.returningAsset}
         setReturningAsset={vm.setReturningAsset}
         returnForm={vm.returnForm}

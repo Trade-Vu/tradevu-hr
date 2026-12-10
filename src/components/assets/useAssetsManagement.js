@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Laptop, UserCheck, Clock, CheckCircle2 } from "lucide-react";
 
 const INITIAL_FORM_DATA = {
+  catalogItemId: "",
   name: "",
   model: "",
   type: "laptop",
@@ -15,22 +16,6 @@ const INITIAL_FORM_DATA = {
   notes: "",
   assignedTo: "none",
 };
-
-const ASSETS_CONFIG_KEY = "tradevu_assets_config";
-const DEFAULT_ASSETS_CONFIG = {
-  requireAcknowledgment: true,
-  defaultCondition: "good",
-  autoAssignPrefix: "AST-",
-};
-
-function loadAssetsConfig() {
-  try {
-    const raw = localStorage.getItem(ASSETS_CONFIG_KEY);
-    return raw ? { ...DEFAULT_ASSETS_CONFIG, ...JSON.parse(raw) } : DEFAULT_ASSETS_CONFIG;
-  } catch {
-    return DEFAULT_ASSETS_CONFIG;
-  }
-}
 
 export function isAssetDisputed(asset) {
   return Boolean(
@@ -69,25 +54,22 @@ export function useAssetsManagement() {
     returnCondition: "good",
     returnNotes: "",
   });
-  const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [page, setPage] = useState(1);
 
   const [formData, setFormData] = useState(INITIAL_FORM_DATA);
-  const [assetConfig, setAssetConfig] = useState(loadAssetsConfig);
-
-  const saveAssetConfig = (nextConfig) => {
-    setAssetConfig(nextConfig);
-    try {
-      localStorage.setItem(ASSETS_CONFIG_KEY, JSON.stringify(nextConfig));
-    } catch {
-      // ignore storage errors
-    }
-  };
 
   const { data: assetsData = [], isLoading: isLoadingAssets } = useQuery({
     queryKey: queryKeys.assets.list(),
     queryFn: async () => {
       const res = await assetsApi.getAssets({ limit: 200 });
+      return Array.isArray(res) ? res : res?.data || [];
+    },
+  });
+
+  const { data: catalogData = [] } = useQuery({
+    queryKey: queryKeys.assets.catalog(),
+    queryFn: async () => {
+      const res = await assetsApi.getCatalog();
       return Array.isArray(res) ? res : res?.data || [];
     },
   });
@@ -113,15 +95,13 @@ export function useAssetsManagement() {
 
   const resetForm = () => {
     setEditingAsset(null);
-    setFormData({
-      ...INITIAL_FORM_DATA,
-      condition: assetConfig.defaultCondition || "good",
-    });
+    setFormData(INITIAL_FORM_DATA);
   };
 
   const createAssetMutation = useMutation({
     mutationFn: (data) =>
       assetsApi.createAsset({
+        ...(data.catalogItemId ? { catalogItemId: data.catalogItemId } : {}),
         name: data.name,
         model: data.model,
         type: data.type,
@@ -221,6 +201,10 @@ export function useAssetsManagement() {
   const handleEdit = (asset) => {
     setEditingAsset(asset);
     setFormData({
+      catalogItemId:
+        asset.catalogItemId?._id ||
+        asset.catalogItemId?.id ||
+        (typeof asset.catalogItemId === "string" ? asset.catalogItemId : ""),
       name: asset.name || "",
       model: asset.model || "",
       type: asset.type || "laptop",
@@ -259,10 +243,17 @@ export function useAssetsManagement() {
     });
   }, [assetsData, searchTerm, selectedType, selectedStatus]);
 
-  const totalCount = assetsData.length;
   const disputedCount = assetsData.filter(isAssetDisputed).length;
   const assignedCount = assetsData.filter((a) => a.status === "assigned" && a.assignedTo).length;
-  const availableCount = totalCount - assignedCount;
+  const unassignedAssetCount = assetsData.filter(
+    (a) => !(a.status === "assigned" && a.assignedTo) && !a.catalogItemId
+  ).length;
+  const catalogStockCount = catalogData.reduce(
+    (sum, item) => sum + (Number(item?.availableQuantity) || 0),
+    0
+  );
+  const availableCount = unassignedAssetCount + catalogStockCount;
+  const totalCount = assignedCount + availableCount;
   const pendingConfirmCount = assetsData.filter(
     (a) => a.status === "assigned" && !isAssetConfirmed(a) && !isAssetDisputed(a)
   ).length;
@@ -286,9 +277,9 @@ export function useAssetsManagement() {
     deletingAsset, setDeletingAsset,
     resolvingAsset, setResolvingAsset, resolutionNotes, setResolutionNotes,
     returningAsset, setReturningAsset, returnForm, setReturnForm,
-    isConfigOpen, setIsConfigOpen, assetConfig, setAssetConfig, saveAssetConfig,
     page, setPage, totalPages,
     isLoadingAssets,
+    catalogData,
     employeesList,
     filteredAssets, paginatedAssets,
     disputedCount, metrics,

@@ -14,11 +14,12 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { getNormalizedRole, isManager as isManagerRole } from "@/lib/roleUtils";
+import { formatLeaveStatus, getLeaveStatusBadgeClass } from "@/lib/leaveStatus";
 
 export default function LeavePlanner() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const currentYear = new Date().getFullYear();
+  const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear());
   const role = getNormalizedRole(user);
   const isAdminOrManager = role === 'SUPER_ADMIN' || role === 'HR_ADMIN' || isManagerRole(user);
   // SUPER_ADMIN can see the team plans for visibility, but leave plan review is an HR/manager action.
@@ -27,9 +28,9 @@ export default function LeavePlanner() {
   const [selectedPlan, setSelectedPlan] = useState(null);
 
   const { data: teamPlans, isLoading } = useQuery({
-    queryKey: ['leave-plans-team', currentYear, null],
+    queryKey: ['leave-plans-team', selectedYear, null],
     queryFn: async () => {
-      const res = await leaveApi.getTeamLeavePlans(currentYear);
+      const res = await leaveApi.getTeamLeavePlans(selectedYear);
       return Array.isArray(res) ? res : res?.data || [];
     },
     enabled: isAdminOrManager,
@@ -71,20 +72,19 @@ export default function LeavePlanner() {
   return (
     <div className="space-y-6">
       <div className="pt-5">
-
-      <LeaveHeatmapCalendar />
+        <LeaveHeatmapCalendar year={selectedYear} onYearChange={setSelectedYear} />
       </div>
 
       {isAdminOrManager && (
         <Card className="mt-8">
           <CardHeader>
-            <CardTitle>Team Leave Plans Approval</CardTitle>
+            <CardTitle>Team Leave Plans Approval ({selectedYear})</CardTitle>
           </CardHeader>
           <CardContent>
             {isLoading ? (
               <p className="text-sm text-muted-foreground">Loading team plans...</p>
             ) : teamPlans?.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No team leave plans found for {currentYear}.</p>
+              <p className="text-sm text-muted-foreground">No team leave plans found for {selectedYear}.</p>
             ) : (
               <Table>
                 <TableHeader>
@@ -125,12 +125,8 @@ export default function LeavePlanner() {
                         </span>
                       </TableCell>
                       <TableCell>
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-semibold inline-flex items-center gap-1 ${
-                          plan.status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
-                          plan.status === 'REJECTED' ? 'bg-rose-50 text-rose-700 border border-rose-200' :
-                          'bg-amber-50 text-amber-700 border border-amber-200'
-                        }`}>
-                          {plan.status}
+                        <span className={`px-2.5 py-1 rounded-full text-xs font-semibold inline-flex items-center gap-1 border ${getLeaveStatusBadgeClass(plan.status)}`}>
+                          {formatLeaveStatus(plan.status)}
                         </span>
                       </TableCell>
                       <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>

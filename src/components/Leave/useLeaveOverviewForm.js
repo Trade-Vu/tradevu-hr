@@ -96,7 +96,15 @@ export function useLeaveOverviewForm({
 
   const selectedBalance = useMemo(() => {
     if (!formData.leave_type || !effectiveBalances.length) return null;
-    return effectiveBalances.find((b) => String(b.leaveTypeId) === String(formData.leave_type)) || null;
+    return (
+      effectiveBalances.find((b) => {
+        const balanceTypeId =
+          typeof b.leaveTypeId === "object" && b.leaveTypeId !== null
+            ? b.leaveTypeId._id || b.leaveTypeId.id
+            : b.leaveTypeId;
+        return String(balanceTypeId) === String(formData.leave_type);
+      }) || null
+    );
   }, [effectiveBalances, formData.leave_type]);
 
   const applicantAllocatedDays = useMemo(() => {
@@ -105,8 +113,31 @@ export function useLeaveOverviewForm({
   }, [selectedLeaveTypeObj, applicantEmployee]);
 
   const maxAllowedDays = useMemo(() => {
-    if (typeof selectedBalance?.available === 'number') return selectedBalance.available;
-    return (applicantAllocatedDays !== undefined && applicantAllocatedDays > 0) ? applicantAllocatedDays : null;
+    const balanceAvailable =
+      typeof selectedBalance?.available === "number"
+        ? selectedBalance.available
+        : typeof selectedBalance?.remaining === "number"
+        ? selectedBalance.remaining
+        : null;
+
+    const balanceAllocated =
+      typeof selectedBalance?.allocated === "number"
+        ? selectedBalance.allocated
+        : typeof selectedBalance?.entitled === "number"
+        ? selectedBalance.entitled
+        : 0;
+
+    if (balanceAvailable !== null && (balanceAllocated > 0 || balanceAvailable > 0 || applicantAllocatedDays === 0)) {
+      return balanceAvailable;
+    }
+
+    if (applicantAllocatedDays > 0) {
+      const used = Number(selectedBalance?.used || 0);
+      const pending = Number(selectedBalance?.pending || 0);
+      return Math.max(0, applicantAllocatedDays - used - pending);
+    }
+
+    return balanceAvailable;
   }, [selectedBalance, applicantAllocatedDays]);
 
   const exceedsBalance = useMemo(() => {
