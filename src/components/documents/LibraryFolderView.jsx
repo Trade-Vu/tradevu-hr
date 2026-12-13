@@ -33,6 +33,13 @@ export default function LibraryFolderView({
   onViewModeChange,
   onBack,
   getUploaderDisplayName,
+  showDescription = true,
+  titleBadge = null,
+  headerActions = null,
+  subHeader = null,
+  sectionTitle = 'Available Resources',
+  renderExtraActions = null,
+  emptyAction = null,
 }) {
   const [previewIndex, setPreviewIndex] = useState(null);
   const totalInFolder = folder?.assets?.length || 0;
@@ -40,26 +47,36 @@ export default function LibraryFolderView({
   return (
     <div className="space-y-6">
       {/* Clean Standalone Folder Header */}
-      <header className="flex items-start gap-3 border-b border-slate-200/80 pb-5">
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          onClick={onBack}
-          className="h-9 w-9 rounded-lg border-slate-200 text-slate-600 hover:text-slate-900 shrink-0 cursor-pointer mt-0.5"
-          title="Back to Library"
-        >
-          <ArrowLeft className="w-4 h-4" />
-        </Button>
-        <div className="min-w-0">
-          <h1 className="font-heading text-2xl font-bold tracking-tight text-slate-900 truncate">
-            {folder.name}
-          </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-500 max-w-2xl">
-            {folder.description || 'Browse, preview, and download documents in this folder.'}
-          </p>
+      <header className="flex flex-col gap-4 border-b border-slate-200/80 pb-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3 min-w-0">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={onBack}
+            className="h-9 w-9 rounded-lg border-slate-200 text-slate-600 hover:text-slate-900 shrink-0 cursor-pointer"
+            title="Back to Library"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </Button>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="font-heading text-2xl font-bold tracking-tight text-slate-900 truncate">
+                {folder.name}
+              </h1>
+              {titleBadge}
+            </div>
+            {showDescription && (
+              <p className="mt-1 text-xs sm:text-sm text-slate-500 max-w-2xl">
+                {folder.description || 'Browse, preview, and download documents in this folder.'}
+              </p>
+            )}
+          </div>
         </div>
+        {headerActions && <div className="flex items-center gap-2 shrink-0">{headerActions}</div>}
       </header>
+
+      {subHeader}
 
       {/* Filter Segmented Bar + View Toggle */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -116,22 +133,25 @@ export default function LibraryFolderView({
         <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
           <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-2">
             <FileText className="w-3.5 h-3.5 text-slate-400" />
-            <span>Available Resources ({displayedAssets.length})</span>
+            <span>{sectionTitle} ({displayedAssets.length})</span>
           </h2>
         </div>
 
         <div className="p-4 sm:p-5">
           {displayedAssets.length === 0 ? (
-            <div className="py-12 border border-dashed border-slate-200 rounded-xl text-center space-y-2 bg-slate-50/40">
+            <div className="py-12 border border-dashed border-slate-200 rounded-xl text-center space-y-3 bg-slate-50/40">
               <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-400 mx-auto">
                 <FileText className="w-5 h-5" />
               </div>
-              <p className="text-sm font-medium text-slate-900">No documents in this view</p>
-              <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                {filterType !== 'ALL'
-                  ? `No ${filterType.toLowerCase()} files found in this folder.`
-                  : 'This folder does not contain any resources yet.'}
-              </p>
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-slate-900">No documents in this view</p>
+                <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                  {filterType !== 'ALL'
+                    ? `No ${filterType.toLowerCase()} files found in this folder.`
+                    : 'This folder does not contain any resources yet.'}
+                </p>
+              </div>
+              {filterType === 'ALL' && emptyAction}
             </div>
           ) : viewMode === 'grid' ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -197,6 +217,7 @@ export default function LibraryFolderView({
                               </Button>
                             </>
                           )}
+                          {renderExtraActions?.(asset)}
                         </div>
                       </div>
                     </div>
@@ -287,6 +308,7 @@ export default function LibraryFolderView({
                           </Button>
                         </>
                       )}
+                      {renderExtraActions?.(asset)}
                     </div>
                   </div>
                 );

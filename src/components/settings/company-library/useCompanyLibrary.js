@@ -40,6 +40,7 @@ export function useCompanyLibrary() {
   const [assetName, setAssetName] = useState('');
   const [assetDescription, setAssetDescription] = useState('');
   const [isUploading, setIsUploading] = useState(false);
+  const [previewAsset, setPreviewAsset] = useState(null);
   const [editingAsset, setEditingAsset] = useState(null);
   const [editAssetName, setEditAssetName] = useState('');
 
@@ -247,6 +248,31 @@ export function useCompanyLibrary() {
     else createFolderMutation.mutate(payload);
   };
 
+  const openUploadModal = () => {
+    setUploadFile(null);
+    setUploadTargetFolderId(currentFolder?.id || '');
+    setAssetName('');
+    setAssetDescription('');
+    setIsUploadModalOpen(true);
+  };
+
+  const handleDropzoneFileSelect = (file) => {
+    if (!file) return;
+    const validation = validateAssetFile(file);
+    if (!validation.valid) {
+      toast.error(validation.error);
+      return;
+    }
+    setUploadFile(file);
+    if (!assetName.trim()) {
+      setAssetName(file.name.substring(0, file.name.lastIndexOf('.')) || file.name);
+    }
+  };
+
+  const handleClearUploadFile = () => {
+    setUploadFile(null);
+  };
+
   const handleFileSelect = (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -318,7 +344,9 @@ export function useCompanyLibrary() {
     uploadFile, uploadTargetFolderId, setUploadTargetFolderId,
     assetName, setAssetName, assetDescription, setAssetDescription,
     isUploading, isCreatingAsset: createAssetMutation.isPending,
+    openUploadModal, handleDropzoneFileSelect, handleClearUploadFile,
     handleFileSelect, handleUploadSubmit,
+    previewAsset, setPreviewAsset,
     editingAsset, setEditingAsset, editAssetName, setEditAssetName,
     isUpdatingAsset: updateAssetMutation.isPending,
     handleRenameSubmit: (e) => {

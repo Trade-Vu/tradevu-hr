@@ -1,10 +1,9 @@
 import React from 'react';
-import { UploadCloud, FileText } from 'lucide-react';
+import { UploadCloud } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
   DialogContent,
@@ -21,7 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { formatBytes, getFileExtension } from '@/lib/fileFormatUtils';
+import { FileUploadDropzone, DocumentPreviewDialog } from '@/components/documents';
 
 export default function LibraryAssetModals({
   currentFolder,
@@ -31,6 +30,8 @@ export default function LibraryAssetModals({
   isUploadModalOpen,
   setIsUploadModalOpen,
   uploadFile,
+  onSelectUploadFile,
+  onClearUploadFile,
   assetName,
   setAssetName,
   assetDescription,
@@ -38,6 +39,8 @@ export default function LibraryAssetModals({
   isUploading,
   isCreatingAsset,
   onUploadSubmit,
+  previewAsset,
+  setPreviewAsset,
   editingAsset,
   setEditingAsset,
   editAssetName,
@@ -67,20 +70,13 @@ export default function LibraryAssetModals({
               </DialogDescription>
             </DialogHeader>
 
-            {uploadFile && (
-              <div className="p-3 bg-indigo-50/70 border border-indigo-200/70 rounded-xl flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2.5 truncate">
-                  <FileText className="w-4 h-4 text-indigo-600 shrink-0" />
-                  <div className="truncate">
-                    <span className="font-semibold text-slate-900 block truncate">{uploadFile.name}</span>
-                    <span className="text-[10px] text-slate-500">{formatBytes(uploadFile.size)}</span>
-                  </div>
-                </div>
-                <Badge variant="outline" className="text-[10px] bg-white text-indigo-700 border-indigo-200 shrink-0">
-                  {getFileExtension(uploadFile.name).toUpperCase()}
-                </Badge>
-              </div>
-            )}
+            <FileUploadDropzone
+              file={uploadFile}
+              onSelectFile={onSelectUploadFile}
+              onClearFile={onClearUploadFile}
+              disabled={isUploading || isCreatingAsset}
+              helperText="PNG, JPG, WEBP, PDF, DOC, DOCX, XLS or XLSX (max 15 MB)"
+            />
 
             <div className="space-y-3">
               {!currentFolder && folders.length > 0 && (
@@ -148,7 +144,7 @@ export default function LibraryAssetModals({
               <Button
                 type="submit"
                 size="sm"
-                disabled={isUploading || isCreatingAsset}
+                disabled={!uploadFile || isUploading || isCreatingAsset}
                 className="text-xs h-8 bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer"
               >
                 {isUploading ? 'Uploading...' : 'Upload & Save'}
@@ -231,6 +227,13 @@ export default function LibraryAssetModals({
         isLoading={isDeleting}
         onConfirm={onConfirmDelete}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      {/* Reusable Document Preview Modal */}
+      <DocumentPreviewDialog
+        open={Boolean(previewAsset)}
+        onClose={() => setPreviewAsset(null)}
+        document={previewAsset}
       />
     </>
   );

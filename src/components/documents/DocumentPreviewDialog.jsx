@@ -38,6 +38,7 @@ export default function DocumentPreviewDialog({
   document: singleDocument = null,
   open,
   onClose,
+  onOpenChange,
   onNavigate,
 }) {
   const isGalleryMode = Array.isArray(documents) && documents.length > 0 && activeIndex !== null;
@@ -85,7 +86,13 @@ export default function DocumentPreviewDialog({
   ].filter(Boolean);
 
   return (
-    <Dialog open={isOpen} onOpenChange={(nextOpen) => !nextOpen && onClose?.()}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(nextOpen) => {
+        onOpenChange?.(nextOpen);
+        if (!nextOpen) onClose?.();
+      }}
+    >
       <DialogContent className="max-w-4xl w-[95vw] h-[88vh] p-0 gap-0 overflow-hidden flex flex-col bg-white rounded-2xl border-slate-200">
         <DialogHeader className="px-5 py-3.5 pr-12 border-b border-slate-100 flex flex-row items-center justify-between gap-4 space-y-0 shrink-0">
           <div className="min-w-0">

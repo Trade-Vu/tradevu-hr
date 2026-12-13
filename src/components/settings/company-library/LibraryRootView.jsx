@@ -2,32 +2,27 @@ import React from 'react';
 import {
   Folder,
   FolderPlus,
-  FileText,
   UploadCloud,
   Search,
   Lock,
   Globe,
-  MoreVertical,
   Edit2,
   Trash2,
   Download,
+  Eye,
   ChevronRight,
   LayoutGrid,
   List,
   X,
+  MoreVertical,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DocumentThumbnail } from '@/components/documents';
 import { formatBytes, getFileTypeBadge } from '@/lib/fileFormatUtils';
 import { getColorConfig } from './libraryConstants';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 export default function LibraryRootView({
   folders = [],
@@ -41,7 +36,8 @@ export default function LibraryRootView({
   onEditFolder,
   onSelectFolder,
   onDeleteTarget,
-  onFileSelect,
+  onOpenUploadModal,
+  onPreviewAsset,
 }) {
   return (
     <>
@@ -57,11 +53,16 @@ export default function LibraryRootView({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <label className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer shadow-2xs transition-colors">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onOpenUploadModal}
+              className="h-9 px-3.5 rounded-lg border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer shadow-2xs gap-1.5"
+            >
               <UploadCloud className="w-4 h-4 text-slate-600" />
               <span>Upload File</span>
-              <input type="file" className="hidden" onChange={onFileSelect} />
-            </label>
+            </Button>
 
             <Button
               size="sm"
@@ -342,17 +343,35 @@ export default function LibraryRootView({
                       }
                     >
                       <div className="flex items-center min-w-0 gap-3">
-                        <div className={`w-8 h-8 rounded-lg ${badge.bg} border ${badge.border} flex items-center justify-center shrink-0`}>
-                          <FileText className={`w-4 h-4 ${badge.text}`} />
-                        </div>
+                        <DocumentThumbnail
+                          doc={asset}
+                          size="sm"
+                          onClick={() => onPreviewAsset?.(asset)}
+                        />
                         <div className="min-w-0">
-                          <p className="text-xs font-semibold truncate text-slate-900">{asset.name}</p>
+                          <button
+                            type="button"
+                            onClick={() => onPreviewAsset?.(asset)}
+                            className="text-xs font-semibold truncate text-slate-900 hover:text-indigo-600 block text-left cursor-pointer"
+                          >
+                            {asset.name}
+                          </button>
                           <p className="text-[11px] text-slate-400">
                             {badge.label}{asset.fileSize ? ` · ${formatBytes(asset.fileSize)}` : ''}
                           </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          className="h-7 w-7 border-slate-200 text-slate-600 hover:bg-slate-50"
+                          onClick={() => onPreviewAsset?.(asset)}
+                          title="Preview document"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </Button>
                         <a
                           href={asset.fileUrl}
                           target="_blank"

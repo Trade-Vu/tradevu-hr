@@ -23,14 +23,16 @@ export default function SettingsCompanyLibrary() {
           onEditFolder={lib.openEditFolder}
           onSelectFolder={lib.setSelectedFolder}
           onDeleteTarget={lib.setDeleteTarget}
-          onFileSelect={lib.handleFileSelect}
+          onOpenUploadModal={lib.openUploadModal}
+          onPreviewAsset={lib.setPreviewAsset}
         />
       ) : (
         <LibraryFolderDetails
           folder={lib.currentFolder}
           onBack={() => lib.setSelectedFolder(null)}
           onEditFolder={lib.openEditFolder}
-          onFileSelect={lib.handleFileSelect}
+          onOpenUploadModal={lib.openUploadModal}
+          onPreviewAsset={lib.setPreviewAsset}
           onRenameAsset={(asset) => {
             lib.setEditingAsset(asset);
             lib.setEditAssetName(asset.name);
@@ -61,6 +63,8 @@ export default function SettingsCompanyLibrary() {
         isUploadModalOpen={lib.isUploadModalOpen}
         setIsUploadModalOpen={lib.setIsUploadModalOpen}
         uploadFile={lib.uploadFile}
+        onSelectUploadFile={lib.handleDropzoneFileSelect}
+        onClearUploadFile={lib.handleClearUploadFile}
         assetName={lib.assetName}
         setAssetName={lib.setAssetName}
         assetDescription={lib.assetDescription}
@@ -68,6 +72,8 @@ export default function SettingsCompanyLibrary() {
         isUploading={lib.isUploading}
         isCreatingAsset={lib.isCreatingAsset}
         onUploadSubmit={lib.handleUploadSubmit}
+        previewAsset={lib.previewAsset}
+        setPreviewAsset={lib.setPreviewAsset}
         editingAsset={lib.editingAsset}
         setEditingAsset={lib.setEditingAsset}
         editAssetName={lib.editAssetName}
