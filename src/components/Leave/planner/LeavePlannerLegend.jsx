@@ -45,7 +45,7 @@ export default function LeavePlannerLegend({ viewMode, capacityLimit }) {
               description="Organization public holiday (automatically excluded)."
             />
             <div className="flex items-center gap-2.5 pl-4 border-l border-slate-200">
-              <span className="text-xs font-medium text-slate-700">Planned:</span>
+              <span className="text-xs font-medium text-slate-700">Planned Forecast:</span>
               <LegendItem
                 swatchClass="bg-orange-300 border border-orange-400"
                 label="1"
@@ -63,7 +63,7 @@ export default function LeavePlannerLegend({ viewMode, capacityLimit }) {
               />
             </div>
             <div className="flex items-center gap-2.5 pl-4 border-l border-slate-200">
-              <span className="text-xs font-medium text-slate-700">Approved:</span>
+              <span className="text-xs font-medium text-slate-700">Approved Leave:</span>
               <LegendItem
                 swatchClass="bg-indigo-400 border border-indigo-500"
                 label="1"

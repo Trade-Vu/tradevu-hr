@@ -88,7 +88,6 @@ describe("asset workflow frontend", () => {
 
     expect(await screen.findByText("Laptop")).toBeInTheDocument();
     expect(screen.getByLabelText("Quantity")).toHaveValue(2);
-    expect(screen.getByRole("switch", { name: /allow onboarding without available stock/i })).toBeChecked();
 
     await user.clear(screen.getByLabelText("Quantity"));
     await user.type(screen.getByLabelText("Quantity"), "3");
@@ -96,7 +95,6 @@ describe("asset workflow frontend", () => {
 
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
       assets: [{ catalogItemId: "catalog-laptop", quantity: 3 }],
-      allowOnboardingWithoutStock: true,
     }));
   });
 });

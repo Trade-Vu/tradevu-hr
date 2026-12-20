@@ -21,6 +21,7 @@ export const queryKeys = {
       queryClient.invalidateQueries({ queryKey: ['employee-tasks'] });
       queryClient.invalidateQueries({ queryKey: ['project-tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task-manager-employees'] });
+      queryClient.invalidateQueries({ queryKey: ['pendingOnboardingTasksCount'] });
       if (employeeId) {
         queryClient.invalidateQueries({ queryKey: ['onboarding-tasks', employeeId] });
         queryClient.invalidateQueries({ queryKey: ['employee-tasks', employeeId] });

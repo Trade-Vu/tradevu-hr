@@ -43,7 +43,10 @@ const DEFAULT_FORM_DATA = {
   noticePeriodDays: 0,
   requiresAttachment: false,
   attachmentMinDays: '',
-  allowHalfDay: true,
+  allowHalfDay: false,
+  isProrationEnabled: false,
+  isAccrualEnabled: false,
+  accrualType: 'ALL_AT_ONCE',
   maxCarryOver: 0,
   approvalMode: 'default',
   approvalSteps: DEFAULT_LEAVE_APPROVAL_STEPS,
@@ -81,9 +84,14 @@ export default function SettingsLeaveTypes() {
   });
   const employees = (Array.isArray(rawEmployees) ? rawEmployees : []).map((emp) => ({
     id: String(emp._id || emp.id),
+    userId: emp.userId?._id || emp.userId?.id || emp.userId || undefined,
     fullName: emp.fullName || `${emp.firstName || ''} ${emp.lastName || ''}`.trim() || emp.email,
     email: emp.email,
     jobTitle: emp.jobTitle || emp.job_title || '',
+    employmentStatus: emp.employmentStatus || emp.employment_status || emp.status || '',
+    userActive: emp.userActive,
+    isActive: emp.isActive,
+    employeeClass: emp.employeeClass || emp.employee_class || '',
   }));
 
   const { data: workflowData } = useQuery({
@@ -103,6 +111,9 @@ export default function SettingsLeaveTypes() {
     onSuccess: () => {
       toast.success("Leave Type created successfully!");
       queryClient.invalidateQueries({ queryKey: LEAVE_TYPE_KEYS.all });
+      queryClient.invalidateQueries({ queryKey: ['leave-balances'] });
+      queryClient.invalidateQueries({ queryKey: ['leave-balance-my'] });
+      queryClient.invalidateQueries({ queryKey: ['employee-leave-balances'] });
       resetForm();
     },
     onError: (err) => {
@@ -115,6 +126,9 @@ export default function SettingsLeaveTypes() {
     onSuccess: () => {
       toast.success("Leave Type updated successfully!");
       queryClient.invalidateQueries({ queryKey: LEAVE_TYPE_KEYS.all });
+      queryClient.invalidateQueries({ queryKey: ['leave-balances'] });
+      queryClient.invalidateQueries({ queryKey: ['leave-balance-my'] });
+      queryClient.invalidateQueries({ queryKey: ['employee-leave-balances'] });
       resetForm();
     },
     onError: (err) => {
@@ -143,8 +157,27 @@ export default function SettingsLeaveTypes() {
     setFormData(DEFAULT_FORM_DATA);
   };
 
+  const hydrateOtherStepApprovers = (steps, employeesList = []) => {
+    const normalized = normalizeApprovalSteps(steps);
+    return normalized.map((step) => {
+      if (String(step.role || '').toUpperCase() !== 'OTHER') return step;
+      const matched = employeesList.find(
+        (emp) =>
+          (step.employeeId && String(emp.id) === String(step.employeeId)) ||
+          (step.userId && emp.userId && String(emp.userId) === String(step.userId)),
+      );
+      if (!matched) return step;
+      return {
+        ...step,
+        ...(step.userId || matched.userId ? { userId: String(step.userId || matched.userId) } : {}),
+        employeeId: String(step.employeeId || matched.id),
+        approverName: step.approverName || matched.fullName || 'Custom Approver',
+      };
+    });
+  };
+
   const handleEdit = (lt) => {
-    const approvalSteps = normalizeApprovalSteps(lt.approvalSteps);
+    const approvalSteps = hydrateOtherStepApprovers(lt.approvalSteps, employees);
     const hasNotice = Boolean(lt.hasNoticePeriod || (lt.noticePeriodDays && lt.noticePeriodDays > 0) || (lt.noticeDaysRequired && lt.noticeDaysRequired > 0));
     const noticeDays = hasNotice ? (lt.noticePeriodDays ?? lt.noticeDaysRequired ?? 0) : 0;
     const requiresHandover = Boolean(lt.requiresHandover || lt.handoverRequirement === 'COMPULSORY');
@@ -162,7 +195,13 @@ export default function SettingsLeaveTypes() {
       noticePeriodDays: noticeDays,
       requiresAttachment: lt.requiresAttachment ?? DEFAULT_FORM_DATA.requiresAttachment,
       attachmentMinDays: lt.attachmentMinDays ?? DEFAULT_FORM_DATA.attachmentMinDays,
-      allowHalfDay: lt.allowHalfDay ?? DEFAULT_FORM_DATA.allowHalfDay,
+      allowHalfDay: false,
+      isProrationEnabled:
+        typeof lt.isProrationEnabled === 'boolean'
+          ? lt.isProrationEnabled
+          : (/annual/i.test(lt.name || '') || String(lt.code || '').toLowerCase() === 'annual'),
+      isAccrualEnabled: Boolean(lt.isAccrualEnabled || lt.accrualType === 'MONTHLY'),
+      accrualType: (lt.isAccrualEnabled || lt.accrualType === 'MONTHLY') ? 'MONTHLY' : 'ALL_AT_ONCE',
       maxCarryOver: lt.maxCarryOver ?? 0,
       approvalMode: approvalSteps.length > 0 ? 'custom' : 'default',
       approvalSteps: approvalSteps.length > 0 ? approvalSteps : DEFAULT_LEAVE_APPROVAL_STEPS,
@@ -230,9 +269,12 @@ export default function SettingsLeaveTypes() {
       noticeDaysRequired: noticeDays,
       requiresAttachment: Boolean(formData.requiresAttachment),
       attachmentMinDays: formData.requiresAttachment ? Math.max(0, parseInt(formData.attachmentMinDays, 10) || 0) : 0,
-      allowHalfDay: formData.allowHalfDay,
+      allowHalfDay: false,
+      isProrationEnabled: Boolean(formData.isProrationEnabled),
+      isAccrualEnabled: Boolean(formData.isAccrualEnabled),
+      accrualType: formData.isAccrualEnabled ? 'MONTHLY' : 'ALL_AT_ONCE',
       maxCarryOver: formData.maxCarryOver ?? 0,
-      approvalSteps: useCustomSteps ? normalizeApprovalSteps(formData.approvalSteps) : [],
+      approvalSteps: useCustomSteps ? hydrateOtherStepApprovers(formData.approvalSteps, employees) : [],
       onlyConfirmed: Boolean(formData.onlyConfirmed),
       employmentTypes: Array.isArray(formData.employmentTypes) ? formData.employmentTypes : [],
       employeeClasses: Array.isArray(formData.employeeClasses) ? formData.employeeClasses : [],
@@ -254,7 +296,7 @@ export default function SettingsLeaveTypes() {
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">Leave Types</h2>
           <p className="mt-1 text-sm text-slate-500">
-            Configure leave categories, quotas, advance notice periods, approval flows, and eligible employee groups.
+            Configure leave policies, quotas, and approval rules.
           </p>
         </div>
         <Button
@@ -262,8 +304,9 @@ export default function SettingsLeaveTypes() {
             resetForm();
             setIsAdding(true);
           }}
+          className="h-9 px-4 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg gap-1.5 cursor-pointer"
         >
-          <Plus className="w-4 h-4 mr-2" /> Add Leave Type
+          <Plus className="w-4 h-4" /> Add Leave Type
         </Button>
       </div>
 
@@ -292,7 +335,7 @@ export default function SettingsLeaveTypes() {
           </Button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 auto-rows-fr">
           {leaveTypes.map((lt) => (
             <LeaveTypeCard
               key={lt.id || lt._id}

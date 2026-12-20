@@ -27,6 +27,17 @@ const safeFormat = (dateStr, formatStr) => {
   }
 };
 
+function formatApprovalRole(step) {
+  const role = String(step?.role || '').trim().toUpperCase();
+  if (role === 'LINE_MANAGER' || role === 'MANAGER') return 'Line Manager';
+  if (role === 'HEAD_OF_DEPARTMENT') return 'Head of Department';
+  if (role === 'HR_ADMIN') return 'HR Admin';
+  if (role === 'SUPER_ADMIN') return 'Super Admin';
+  if (role === 'FINANCE_ADMIN' || role === 'FINANCE') return 'Finance Admin';
+  if (role === 'OTHER') return step?.approverName || 'Designated Approver';
+  return step?.approverName || role || 'Approver';
+}
+
 function getConsecutiveDateBlocks(dates = []) {
   if (!dates || dates.length === 0) return [];
   const sorted = [...dates].sort((a, b) => new Date(a) - new Date(b));
@@ -144,6 +155,13 @@ export default function LeavePlanDetailsSheet({
 
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-blue-50/70 border border-blue-200/80 text-xs text-blue-900">
+            <AlertCircle className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+            <span>
+              Annual leave forecast only — approving a plan provides team calendar visibility and does not deduct from the employee&apos;s actual leave balance. The employee must still submit a formal leave request per company policy.
+            </span>
+          </div>
+
           {/* User Details Card */}
           <div className="p-4 rounded-xl border border-slate-200/80 bg-gradient-to-br from-white to-slate-50 shadow-sm space-y-3">
             <div className="flex items-center gap-3">
@@ -202,6 +220,88 @@ export default function LeavePlanDetailsSheet({
                 <div className="flex items-center justify-between">
                   <span className="font-medium text-slate-700">Reviewed By:</span>
                   <span>{plan.reviewedBy.fullName || plan.reviewedBy.name || plan.reviewedBy.email}</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Approval Sequence & History */}
+          {Array.isArray(plan.approvalLevels) && plan.approvalLevels.length > 0 && (
+            <div className="space-y-2.5">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Approval Sequence
+              </h5>
+              <div className="space-y-2">
+                {plan.approvalLevels.map((step, idx) => {
+                  const currentLevel = plan.currentApprovalLevel || 0;
+                  const historyMatch = (plan.approvalHistory || []).find((h) => h.level === idx);
+                  const isCompleted =
+                    plan.status === 'APPROVED' ||
+                    (historyMatch && String(historyMatch.action || '').toUpperCase() === 'APPROVED') ||
+                    (plan.status === 'PENDING' && idx < currentLevel);
+                  const isRejectedStep =
+                    plan.status === 'REJECTED' &&
+                    ((historyMatch && String(historyMatch.action || '').toUpperCase() === 'REJECTED') ||
+                      idx === currentLevel);
+                  const isCurrentStep = plan.status === 'PENDING' && idx === currentLevel;
+
+                  return (
+                    <div
+                      key={`${step.order || idx}-${step.role}`}
+                      className={`p-3 rounded-lg border text-xs flex items-center justify-between gap-2 ${
+                        isCurrentStep
+                          ? 'bg-amber-50/70 border-amber-200'
+                          : isCompleted
+                            ? 'bg-emerald-50/50 border-emerald-200/80'
+                            : isRejectedStep
+                              ? 'bg-rose-50/60 border-rose-200'
+                              : 'bg-slate-50 border-slate-200/80'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="w-5 h-5 rounded-full bg-white border border-slate-200 flex items-center justify-center text-[11px] font-semibold text-slate-700 shrink-0">
+                          {idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-semibold text-slate-900 truncate">
+                            {formatApprovalRole(step)}
+                          </p>
+                          {historyMatch?.actorName && (
+                            <p className="text-[11px] text-slate-500 truncate">
+                              {historyMatch.action === 'REJECTED' ? 'Rejected' : 'Approved'} by {historyMatch.actorName}
+                              {historyMatch.timestamp ? ` · ${safeFormat(historyMatch.timestamp, 'MMM d, yyyy')}` : ''}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <Badge
+                        variant="outline"
+                        className={`text-[10px] font-semibold shrink-0 ${
+                          isCompleted
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : isRejectedStep
+                              ? 'bg-rose-50 text-rose-700 border-rose-200'
+                              : isCurrentStep
+                                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                : 'bg-white text-slate-500 border-slate-200'
+                        }`}
+                      >
+                        {isCompleted
+                          ? 'Approved'
+                          : isRejectedStep
+                            ? 'Rejected'
+                            : isCurrentStep
+                              ? 'Current Step'
+                              : 'Upcoming'}
+                      </Badge>
+                    </div>
+                  );
+                })}
+              </div>
+              {plan.rejectionReason && (
+                <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800">
+                  <span className="font-semibold">Rejection reason: </span>
+                  {plan.rejectionReason}
                 </div>
               )}
             </div>

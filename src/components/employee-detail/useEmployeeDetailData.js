@@ -120,13 +120,25 @@ export function useEmployeeDetailData(employeeId, employeeDetail) {
       if (!employeeId) return [];
       const res = await leaveApi.getBalances(employeeId);
       const item = Array.isArray(res) ? res : res?.data || res;
-      return (Array.isArray(item?.balances) ? item.balances : []).map(balance => ({
-        leaveTypeId: balance.leaveTypeId?._id || balance.leaveTypeId || '',
-        leaveType: balance.leaveTypeId?.name || 'Leave',
-        total: balance.allocated ?? 0,
-        used: balance.used ?? 0,
-        remaining: balance.remaining ?? 0,
-      }));
+      return (Array.isArray(item?.balances) ? item.balances : []).map(balance => {
+        const entitledDays = balance.entitledDays ?? balance.allocated ?? 0;
+        return {
+          leaveTypeId: balance.leaveTypeId?._id || balance.leaveTypeId || '',
+          leaveType: balance.leaveTypeId?.name || balance.leaveType || 'Leave',
+          total: entitledDays,
+          entitledDays,
+          contractDays: balance.contractDays ?? balance.allocated ?? entitledDays,
+          earnedLeave: balance.earnedLeave ?? entitledDays,
+          isAccrualEnabled: Boolean(balance.isAccrualEnabled),
+          accrualOverrideSource: balance.accrualOverrideSource || 'POLICY',
+          isPreConfirmation: Boolean(balance.isPreConfirmation),
+          isConfirmationYear: Boolean(balance.isConfirmationYear),
+          confirmedMonthsInYear: balance.confirmedMonthsInYear ?? 12,
+          used: balance.used ?? 0,
+          pending: balance.pending ?? 0,
+          remaining: balance.remaining ?? 0,
+        };
+      });
     },
     enabled: Boolean(employeeId),
     initialData: [],
@@ -143,6 +155,7 @@ export function useEmployeeDetailData(employeeId, employeeDetail) {
         id: l._id || l.id,
         start_date: l.startDate,
         end_date: l.endDate,
+        total_days: l.totalDays ?? l.total_days ?? l.days ?? 0,
         leave_type: l.leaveTypeId?.name || l.leaveType || 'Leave'
       }));
     },
@@ -235,9 +248,32 @@ export function useEmployeeDetailData(employeeId, employeeDetail) {
       }
       await queryClient.invalidateQueries({ queryKey: ['employee', employeeId] });
       await queryClient.invalidateQueries({ queryKey: ['all-employees'] });
+      await queryClient.invalidateQueries({ queryKey: ['employee-leave-balances', employeeId] });
+      await queryClient.invalidateQueries({ queryKey: ['leave-balances'] });
+      await queryClient.invalidateQueries({ queryKey: ['leave-balance-my'] });
       toast.success("Saved successfully");
     },
     onError: (err) => toast.error(extractErrorMessage(err, "Failed to save data."))
+  });
+
+  const updateAccrualOverrideMutation = useMutation({
+    mutationFn: async (isAccrualEnabled) => {
+      return await employeesApi.updateEmployee(employeeId, { isAccrualEnabled });
+    },
+    onSuccess: async (_, isAccrualEnabled) => {
+      await queryClient.invalidateQueries({ queryKey: ['employee', employeeId] });
+      await queryClient.invalidateQueries({ queryKey: ['employee-leave-balances', employeeId] });
+      await queryClient.invalidateQueries({ queryKey: ['leave-balances'] });
+      await queryClient.invalidateQueries({ queryKey: ['leave-balance-my'] });
+      const msg =
+        isAccrualEnabled === null
+          ? "Earned leave setting reset to policy default."
+          : isAccrualEnabled
+            ? "Earned leave accrual enabled for this employee."
+            : "Earned leave override set to OFF (full entitlement access).";
+      toast.success(msg);
+    },
+    onError: (err) => toast.error(extractErrorMessage(err, "Failed to update earned leave override."))
   });
 
   const requestCompensationUpdateMutation = useMutation({
@@ -427,6 +463,7 @@ export function useEmployeeDetailData(employeeId, employeeDetail) {
     evaluations,
     salaryHistory,
     updateEmployeeMutation,
+    updateAccrualOverrideMutation,
     requestCompensationUpdateMutation,
     suspendEmployeeMutation,
     requestPromotionMutation,

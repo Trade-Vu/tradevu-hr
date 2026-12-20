@@ -182,6 +182,11 @@ export default function JobDataTab({
       label: "Start Date",
       value: employee.start_date ? format(new Date(employee.start_date), 'MMM dd, yyyy') : 'Not set'
     },
+    {
+      icon: Calendar,
+      label: "Confirmation Date",
+      value: employee.confirmation_date ? format(new Date(employee.confirmation_date), 'MMM dd, yyyy') : 'Not set'
+    },
     { icon: User, label: "Reports To", value: employee.manager_email || 'Not assigned' },
     {
       icon: ShieldCheck,
@@ -302,6 +307,13 @@ export default function JobDataTab({
             type="date"
             value={editData.start_date}
             onChange={(e) => setEditData(prev => ({ ...prev, start_date: e.target.value }))}
+          />
+
+          <FormInput
+            label="Confirmation Date"
+            type="date"
+            value={editData.confirmation_date}
+            onChange={(e) => setEditData(prev => ({ ...prev, confirmation_date: e.target.value }))}
           />
 
           {editData.employment_status === 'PROBATION' && (

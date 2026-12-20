@@ -173,30 +173,25 @@ export default function LeaveQuotaExceptionsEditor({
 
   if (!exceptions || exceptions.length === 0) {
     return (
-      <div className="pt-1">
+      <div className="pt-0.5">
         <button
           type="button"
           onClick={handleAdd}
-          className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1 transition-all duration-150 active:scale-[0.98]"
+          className="text-xs font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1 transition-colors cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>Add exceptions</span>
+          <span>Add quota exception</span>
         </button>
       </div>
     );
   }
 
   return (
-    <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/90 space-y-3.5">
+    <div className="p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/80 space-y-3">
       <div className="flex items-center justify-between">
-        <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
-            Exceptions
-          </span>
-          <p className="text-[11px] text-slate-500 mt-0.5">
-            Set custom overrides for specific individuals, employee types or classes.
-          </p>
-        </div>
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          Quota Exceptions
+        </span>
       </div>
 
       <div className="space-y-3">
@@ -232,14 +227,14 @@ export default function LeaveQuotaExceptionsEditor({
         })}
       </div>
 
-      <div className="pt-1 flex items-center justify-between">
+      <div className="pt-0.5 flex items-center justify-between">
         <button
           type="button"
           onClick={handleAdd}
-          className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1 transition-all duration-150 active:scale-[0.98]"
+          className="text-xs font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1 transition-colors cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>Add another exception</span>
+          <span>Add another</span>
         </button>
       </div>
     </div>

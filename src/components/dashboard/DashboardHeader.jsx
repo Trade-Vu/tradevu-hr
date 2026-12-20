@@ -30,8 +30,6 @@ export default function DashboardHeader({ user, totalPendingApprovals }) {
         <p className="text-xs sm:text-sm text-slate-500 flex items-center gap-1.5">
           <Calendar className="w-3.5 h-3.5 text-slate-400" />
           <span>{currentDateStr}</span>
-          <span className="text-slate-300">•</span>
-          <span>Live Workforce Pulse</span>
         </p>
       </div>
 

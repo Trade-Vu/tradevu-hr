@@ -50,7 +50,7 @@ export default function EmployeeDetail({ employeeIdProp, employeeDetail, onClose
     departments, employeeClasses, employees,
     attendance, shifts, leaveRequests, employeeLeaveBalances,
     salaryHistory, evaluations, documents, assets, leaveTypes,
-    updateEmployeeMutation, requestCompensationUpdateMutation,
+    updateEmployeeMutation, updateAccrualOverrideMutation, requestCompensationUpdateMutation,
     suspendEmployeeMutation, requestPromotionMutation,
     requestOffboardingMutation, requestProbationMutation,
     reactivateEmployeeMutation, reassignHrMutation,
@@ -131,12 +131,16 @@ export default function EmployeeDetail({ employeeIdProp, employeeDetail, onClose
 
   const hasChanges = Object.keys(dirtyPayload).length > 0;
 
+  const isPrivateEmailDirty =
+    Object.prototype.hasOwnProperty.call(dirtyPayload, 'privateEmail') ||
+    Object.prototype.hasOwnProperty.call(dirtyPayload, 'private_email');
+
   const isPrivateSameAsWork = useMemo(() => {
-    if (!isEditing || !employee?.email) return false;
+    if (!isEditing || !isPrivateEmailDirty || !employee?.email) return false;
     const priv = (editData.private_email || editData.privateEmail || '').trim().toLowerCase();
     const work = employee.email.trim().toLowerCase();
     return Boolean(priv && work && priv === work);
-  }, [isEditing, employee?.email, editData.private_email, editData.privateEmail]);
+  }, [isEditing, isPrivateEmailDirty, employee?.email, editData.private_email, editData.privateEmail]);
 
   const handleSave = () => {
     if (!hasChanges) {
@@ -321,6 +325,8 @@ export default function EmployeeDetail({ employeeIdProp, employeeDetail, onClose
             requestCompensationUpdateMutation={requestCompensationUpdateMutation}
             documents={documents}
             canApprove={canApprove}
+            onUpdateAccrualOverride={(val) => updateAccrualOverrideMutation.mutate(val)}
+            isUpdatingAccrualOverride={updateAccrualOverrideMutation.isPending}
             createDocumentMutation={createDocumentMutation}
             approveDocumentMutation={approveDocumentMutation}
             rejectDocumentMutation={rejectDocumentMutation}

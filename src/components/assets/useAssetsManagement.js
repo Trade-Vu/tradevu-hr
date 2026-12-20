@@ -61,7 +61,7 @@ export function useAssetsManagement() {
   const { data: assetsData = [], isLoading: isLoadingAssets } = useQuery({
     queryKey: queryKeys.assets.list(),
     queryFn: async () => {
-      const res = await assetsApi.getAssets({ limit: 200 });
+      const res = await assetsApi.getAssets({ limit: 100 });
       return Array.isArray(res) ? res : res?.data || [];
     },
   });

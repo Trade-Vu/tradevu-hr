@@ -9,45 +9,20 @@ import {
   COMPLETION_RULES,
   COMPLETION_RULE_LABELS,
 } from "@/constants/onboardingTaskTypes";
-import CompanyLibraryAssetSelector from "./CompanyLibraryAssetSelector";
 
 const FIELD_LABEL = "text-xs font-medium text-slate-700";
 const CONTROL =
   "h-10 text-sm bg-white border-slate-200 rounded-lg px-3.5 focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5 placeholder:text-slate-400 transition-colors w-full";
 
-export default function TaskInputFieldConfig({
-  task,
-  onChange,
-  isUploadingTemplate,
-  onTemplateUpload,
-  onRemoveTemplate,
-}) {
+export default function TaskInputFieldConfig({ task, onChange }) {
   return (
     <div className="pt-5 border-t border-slate-100 space-y-5">
       <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
         Response & Completion
       </h4>
 
+      {/* Field Label before Field Type */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-1.5">
-          <Label className={FIELD_LABEL}>
-            Input Type <span className="text-rose-500">*</span>
-          </Label>
-          <Select value={task.taskType} onValueChange={(val) => onChange("taskType", val)}>
-            <SelectTrigger className={CONTROL}>
-              <SelectValue placeholder="Select input type" />
-            </SelectTrigger>
-            <SelectContent className="text-sm">
-              <SelectItem value={TASK_INPUT_TYPES.CHECKBOX}>Checkbox / Acknowledgment</SelectItem>
-              <SelectItem value={TASK_INPUT_TYPES.INPUT}>Text / Number / Date Input</SelectItem>
-              <SelectItem value={TASK_INPUT_TYPES.MULTI_SELECT}>Multiple Choice</SelectItem>
-              <SelectItem value={TASK_INPUT_TYPES.FILE_UPLOAD}>File Upload</SelectItem>
-              <SelectItem value={TASK_INPUT_TYPES.DOCUMENT_SIGNING}>Template Download & Upload</SelectItem>
-              <SelectItem value={TASK_INPUT_TYPES.ASSET_CONFIRMATION}>Assigned Asset Confirmation</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
         <div className="space-y-1.5">
           <Label className={FIELD_LABEL}>Field Label</Label>
           <Input
@@ -57,14 +32,40 @@ export default function TaskInputFieldConfig({
             className={CONTROL}
           />
         </div>
+
+        <div className="space-y-1.5">
+          <Label className={FIELD_LABEL}>
+            Field Type <span className="text-rose-500">*</span>
+          </Label>
+          <Select value={task.taskType} onValueChange={(val) => onChange("taskType", val)}>
+            <SelectTrigger className={CONTROL}>
+              <SelectValue placeholder="Select field type" />
+            </SelectTrigger>
+            <SelectContent className="text-sm">
+              <SelectItem value={TASK_INPUT_TYPES.CHECKBOX}>Checkbox / Acknowledgment</SelectItem>
+              <SelectItem value={TASK_INPUT_TYPES.INPUT}>Text</SelectItem>
+              <SelectItem value={TASK_INPUT_TYPES.MULTI_SELECT}>Multiple Choice</SelectItem>
+              <SelectItem value={TASK_INPUT_TYPES.FILE_UPLOAD}>Attachment</SelectItem>
+              <SelectItem value={TASK_INPUT_TYPES.DOCUMENT_SIGNING}>Template Download & Upload</SelectItem>
+              <SelectItem value={TASK_INPUT_TYPES.ASSET_CONFIRMATION}>Assigned Asset Confirmation</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
-      {/* Text/Number/Date Sub-options */}
+      {/* Field Type -> Text -> Text Options -> Text, Number, Date */}
       {task.taskType === TASK_INPUT_TYPES.INPUT && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3.5 bg-slate-50/70 rounded-xl border border-slate-200/80">
           <div className="space-y-1.5">
-            <Label className={FIELD_LABEL}>Data Type</Label>
-            <Select value={task.inputSubType} onValueChange={(val) => onChange("inputSubType", val)}>
+            <Label className={FIELD_LABEL}>Text Options</Label>
+            <Select
+              value={
+                task.inputSubType === SINGLE_INPUT_SUBTYPES.SHORT_ANSWER
+                  ? SINGLE_INPUT_SUBTYPES.TEXT
+                  : task.inputSubType || SINGLE_INPUT_SUBTYPES.TEXT
+              }
+              onValueChange={(val) => onChange("inputSubType", val)}
+            >
               <SelectTrigger className="h-9 text-sm bg-white border-slate-200 rounded-lg">
                 <SelectValue />
               </SelectTrigger>
@@ -72,7 +73,6 @@ export default function TaskInputFieldConfig({
                 <SelectItem value={SINGLE_INPUT_SUBTYPES.TEXT}>Text</SelectItem>
                 <SelectItem value={SINGLE_INPUT_SUBTYPES.NUMBER}>Number</SelectItem>
                 <SelectItem value={SINGLE_INPUT_SUBTYPES.DATE}>Date</SelectItem>
-                <SelectItem value={SINGLE_INPUT_SUBTYPES.SHORT_ANSWER}>Paragraph</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -133,46 +133,6 @@ export default function TaskInputFieldConfig({
             </SelectItem>
           </SelectContent>
         </Select>
-      </div>
-
-      {/* Attachment & Upload Requirement */}
-      <div className="p-3.5 bg-slate-50/70 rounded-xl border border-slate-200/80 space-y-3">
-        <CompanyLibraryAssetSelector
-          selectedAssetId={task.companyAssetId}
-          templateName={task.templateName}
-          templateUrl={task.templateUrl}
-          onSelectAsset={(asset) => {
-            onChange("templateName", asset.name);
-            onChange("templateUrl", asset.fileUrl);
-            onChange("companyAssetId", asset.id);
-            onChange("isUploadRequired", true);
-          }}
-          onClearAsset={() => {
-            onChange("templateName", "");
-            onChange("templateUrl", "");
-            onChange("companyAssetId", null);
-            onRemoveTemplate();
-          }}
-          isUploadingTemplate={isUploadingTemplate}
-          onTemplateUpload={onTemplateUpload}
-        />
-
-        <label className="flex items-center gap-2 pt-2 border-t border-slate-200/70 cursor-pointer">
-          <Checkbox
-            id="require-upload"
-            checked={
-              task.isUploadRequired ||
-              task.taskType === TASK_INPUT_TYPES.FILE_UPLOAD ||
-              task.taskType === TASK_INPUT_TYPES.DOCUMENT_SIGNING
-            }
-            onCheckedChange={(checked) => onChange("isUploadRequired", Boolean(checked))}
-            disabled={
-              task.taskType === TASK_INPUT_TYPES.FILE_UPLOAD ||
-              task.taskType === TASK_INPUT_TYPES.DOCUMENT_SIGNING
-            }
-          />
-          <span className="text-xs font-medium text-slate-700">Require document upload</span>
-        </label>
       </div>
     </div>
   );

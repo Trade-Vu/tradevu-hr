@@ -101,11 +101,51 @@ export function useTaskManager({ user, selectedTask, setSelectedTask }) {
 
       const assignedRole = String(t.requiredRole || t.assignedRole || t.ownerRole || "EMPLOYEE").toUpperCase();
       const userRole = String(user?.role || "").toUpperCase();
+      const userEmail = String(user?.email || "").toLowerCase().trim();
+      const userEmpId = String(user?.employeeId?._id || user?.employeeId || "");
       const isPrivilegedAdmin = ["SUPER_ADMIN", "HR_ADMIN"].includes(userRole);
+      const isSelfSubject =
+        (userEmail && empEmail.toLowerCase().trim() === userEmail) ||
+        (userEmpId && rawEmpId && String(rawEmpId) === userEmpId);
+
       const canEdit =
         isPrivilegedAdmin ||
-        assignedRole === "EMPLOYEE" ||
+        (assignedRole === "EMPLOYEE" && (isSelfSubject || !rawEmpId)) ||
         (assignedRole === "MANAGER" && userRole === "MANAGER");
+
+      const isAssignedToCurrentUser =
+        (assignedRole === "EMPLOYEE" && isSelfSubject) ||
+        (assignedRole === "MANAGER" && (userRole === "MANAGER" || isPrivilegedAdmin)) ||
+        (assignedRole === "HR_ADMIN" && isPrivilegedAdmin);
+
+      let ownerCategory = "employee";
+      if (isAssignedToCurrentUser) {
+        ownerCategory = "mine";
+      } else if (assignedRole === "MANAGER") {
+        ownerCategory = "manager";
+      } else if (assignedRole === "HR_ADMIN") {
+        ownerCategory = "hr";
+      }
+
+      const ownerDisplayName =
+        assignedRole === "EMPLOYEE"
+          ? empName
+          : assignedRole === "MANAGER"
+          ? isAssignedToCurrentUser
+            ? "You (Manager)"
+            : "Manager"
+          : assignedRole === "HR_ADMIN"
+          ? isAssignedToCurrentUser
+            ? "You (HR Admin)"
+            : "HR Admin"
+          : empName;
+
+      const hasSubmission = Boolean(
+        (t.responseValue !== undefined && t.responseValue !== null && String(t.responseValue).trim() !== "") ||
+          t.submissionFileUrl ||
+          (Array.isArray(t.submissions) && t.submissions.length > 0) ||
+          (Array.isArray(t.attachmentUrls) && t.attachmentUrls.length > 0)
+      );
 
       return {
         id: t._id || t.id,
@@ -113,14 +153,20 @@ export function useTaskManager({ user, selectedTask, setSelectedTask }) {
         description: t.description || (t.category ? `Category: ${t.category}` : ""),
         status,
         priority: (t.priority || "medium").toLowerCase(),
-        assigned_to: assignedRole === "EMPLOYEE" ? empName : assignedRole.replace(/_/g, " "),
-        assigned_email: empEmail,
+        assigned_to: ownerDisplayName,
+        assigned_email: assignedRole === "EMPLOYEE" ? empEmail : "",
+        ownerCategory,
+        isAssignedToCurrentUser,
+        employeeId: rawEmpId ? String(rawEmpId) : "",
+        employeeName: empName,
+        employeeEmail: empEmail,
         project_id: projId,
         projectName: `Onboarding: ${empName}`,
         category: t.category || "Onboarding",
         due_date: t.dueDate || t.due_date,
         is_onboarding: true,
         taskType: t.taskType || "checkbox",
+        isUploadRequired: Boolean(t.isUploadRequired),
         assignedRole,
         canEdit,
         completionRule: t.completionRule || "auto_on_submit",
@@ -130,10 +176,17 @@ export function useTaskManager({ user, selectedTask, setSelectedTask }) {
         responseValue: t.responseValue,
         attachmentUrls: t.attachmentUrls || [],
         submissions: t.submissions || [],
+        submissionFileUrl: t.submissionFileUrl || "",
+        submissionFileName: t.submissionFileName || "",
+        submissionFileType: t.submissionFileType || "",
+        submissionFileSize: t.submissionFileSize || 0,
+        submissionComments: t.submissionComments || "",
+        submittedAt: t.submittedAt || null,
+        hasSubmission,
         notes: t.notes,
       };
     });
-  }, [rawOnboardingTasks, employees, user?.role]);
+  }, [rawOnboardingTasks, employees, user?.role, user?.email, user?.employeeId]);
 
   const allTasks = useMemo(
     () => [...normalizedProjectTasks, ...normalizedOnboardingTasks],
@@ -215,12 +268,35 @@ export function useTaskManager({ user, selectedTask, setSelectedTask }) {
   });
 
   const updateTaskMutation = useMutation({
-    mutationFn: async ({ task, newStatus, newPriority, responseValue }) => {
+    mutationFn: async ({
+      task,
+      newStatus,
+      newPriority,
+      responseValue,
+      attachmentUrls,
+      submissions,
+      submissionFileUrl,
+      submissionFileName,
+      submissionFileType,
+      submissionFileSize,
+      submissionComments,
+      notes,
+    }) => {
       const canonicalStatus = newStatus ? normalizeTaskStatus(newStatus) : normalizeTaskStatus(task.status);
       const payload = {};
-      if (newStatus || responseValue !== undefined) payload.status = canonicalStatus;
+      if (newStatus || responseValue !== undefined || attachmentUrls !== undefined || submissions !== undefined) {
+        payload.status = canonicalStatus;
+      }
       if (newPriority) payload.priority = newPriority;
       if (responseValue !== undefined) payload.responseValue = responseValue;
+      if (attachmentUrls !== undefined) payload.attachmentUrls = attachmentUrls;
+      if (submissions !== undefined) payload.submissions = submissions;
+      if (submissionFileUrl !== undefined) payload.submissionFileUrl = submissionFileUrl;
+      if (submissionFileName !== undefined) payload.submissionFileName = submissionFileName;
+      if (submissionFileType !== undefined) payload.submissionFileType = submissionFileType;
+      if (submissionFileSize !== undefined) payload.submissionFileSize = submissionFileSize;
+      if (submissionComments !== undefined) payload.submissionComments = submissionComments;
+      if (notes !== undefined) payload.notes = notes;
 
       if (task.is_onboarding) {
         return await onboardingApi.updateTask(task.id, payload);
@@ -228,11 +304,30 @@ export function useTaskManager({ user, selectedTask, setSelectedTask }) {
         return await projectsApi.updateTask(task.id, payload);
       }
     },
-    onMutate: async ({ task, newStatus, newPriority, responseValue }) => {
+    onMutate: async ({
+      task,
+      newStatus,
+      newPriority,
+      responseValue,
+      attachmentUrls,
+      submissions,
+      submissionFileUrl,
+      submissionFileName,
+    }) => {
       const canonicalStatus = newStatus ? normalizeTaskStatus(newStatus) : undefined;
       const queryKey = task.is_onboarding ? ["onboarding-tasks"] : ["project-tasks"];
       await queryClient.cancelQueries({ queryKey });
       const previousData = queryClient.getQueryData(queryKey);
+
+      const patchFields = {
+        ...(canonicalStatus ? { status: canonicalStatus, isCompleted: canonicalStatus === TASK_STATUSES.DONE } : {}),
+        ...(newPriority ? { priority: newPriority } : {}),
+        ...(responseValue !== undefined ? { responseValue } : {}),
+        ...(attachmentUrls !== undefined ? { attachmentUrls } : {}),
+        ...(submissions !== undefined ? { submissions } : {}),
+        ...(submissionFileUrl !== undefined ? { submissionFileUrl } : {}),
+        ...(submissionFileName !== undefined ? { submissionFileName } : {}),
+      };
 
       queryClient.setQueryData(queryKey, (old) => {
         if (!old) return old;
@@ -240,12 +335,7 @@ export function useTaskManager({ user, selectedTask, setSelectedTask }) {
         const updatedList = list.map((item) => {
           const itemId = item._id || item.id;
           if (itemId === task.id) {
-            return {
-              ...item,
-              ...(canonicalStatus ? { status: canonicalStatus, isCompleted: canonicalStatus === TASK_STATUSES.DONE } : {}),
-              ...(newPriority ? { priority: newPriority } : {}),
-              ...(responseValue !== undefined ? { responseValue } : {}),
-            };
+            return { ...item, ...patchFields };
           }
           return item;
         });
@@ -257,9 +347,10 @@ export function useTaskManager({ user, selectedTask, setSelectedTask }) {
           if (prev?.id === task.id) {
             return {
               ...prev,
-              ...(canonicalStatus ? { status: canonicalStatus } : {}),
-              ...(newPriority ? { priority: newPriority } : {}),
-              ...(responseValue !== undefined ? { responseValue } : {}),
+              ...patchFields,
+              hasSubmission: Boolean(
+                prev.hasSubmission || responseValue || submissionFileUrl || submissions?.length || attachmentUrls?.length
+              ),
             };
           }
           return prev;
@@ -269,8 +360,8 @@ export function useTaskManager({ user, selectedTask, setSelectedTask }) {
       return { previousData, queryKey };
     },
     onSuccess: (_, variables) => {
-      if (variables?.responseValue !== undefined) {
-        toast.success("Response submitted");
+      if (variables?.responseValue !== undefined || variables?.submissions !== undefined) {
+        toast.success("Submission saved");
       }
     },
     onError: (error, variables, context) => {

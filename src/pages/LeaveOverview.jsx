@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLeaveTypes } from "@/hooks/useLeaveTypesQuery";
-import { filterApplicableLeaveTypes } from "@/components/Leave/leaveEligibilityUtils";
+import { filterApplicableLeaveTypes, normalizeBalanceList } from "@/components/Leave/leaveEligibilityUtils";
 import { leaveApi, approvalsApi } from "@/api";
 import { useLeaveEligibleEmployees } from "@/hooks/useLeaveEligibleEmployeesQuery";
 import { isLeaveEligibleStatus, isSeparatedStatus } from "@/lib/employmentStatus";
@@ -20,10 +21,32 @@ import MyLeaveRequests from "@/components/Leave/MyLeaveRequests";
 import { getLeaveEmployeeName, getLeaveDepartmentName } from "@/components/Leave/leaveEmployeeUtils";
 
 export default function LeaveOverview() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { user, refreshUser, viewMode } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [isPastLeave, setIsPastLeave] = useState(false);
+  const [prefillValues, setPrefillValues] = useState(null);
+
+  useEffect(() => {
+    const requestStart = searchParams.get("requestStart");
+    const requestEnd = searchParams.get("requestEnd");
+    const leaveTypeId = searchParams.get("leaveTypeId");
+    if (requestStart) {
+      setPrefillValues({
+        startDate: requestStart,
+        endDate: requestEnd || requestStart,
+        leaveTypeId: leaveTypeId || "",
+      });
+      setIsPastLeave(false);
+      setShowForm(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete("requestStart");
+      next.delete("requestEnd");
+      next.delete("leaveTypeId");
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   // When in Employee view mode, HR Admin is strictly limited to regular employee access.
   const isAdmin = isInAdminMode(user, viewMode);
@@ -126,21 +149,7 @@ export default function LeaveOverview() {
         ? await leaveApi.getBalances(activeEmployeeId)
         : await leaveApi.getMyBalance(new Date().getFullYear());
 
-      const item = Array.isArray(res) ? res : res?.data || res;
-      if (item && Array.isArray(item.balances)) {
-        return item.balances.map((balance) => ({
-          ...balance,
-          id: balance._id || balance.id,
-          leaveTypeId: balance.leaveTypeId?._id || balance.leaveTypeId || balance.leaveType || '',
-          leaveType: balance.leaveTypeId?.name || balance.leaveType?.name || 'Leave',
-          totalEntitled: balance.allocated ?? balance.totalEntitled ?? 0,
-          used: balance.used ?? 0,
-          pending: balance.pending ?? 0,
-          available: balance.remaining ?? balance.available ?? 0,
-          carriedForward: balance.carryOver ?? balance.carriedForward ?? 0,
-        }));
-      }
-      return Array.isArray(item) ? item : [];
+      return normalizeBalanceList(res);
     },
     enabled: !!user,
   });
@@ -277,6 +286,7 @@ export default function LeaveOverview() {
         user={user}
         isAdmin={isAdmin}
         isPastLeave={isPastLeave}
+        initialValues={prefillValues}
         employees={employees}
         leaveTypes={leaveTypes}
         leaveBalances={leaveBalances}
@@ -284,6 +294,7 @@ export default function LeaveOverview() {
         onClose={() => {
           setShowForm(false);
           setIsPastLeave(false);
+          setPrefillValues(null);
         }}
         onSuccess={handleFormSuccess}
       />

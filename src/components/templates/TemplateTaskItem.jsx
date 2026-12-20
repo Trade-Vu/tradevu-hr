@@ -48,7 +48,7 @@ export default function TemplateTaskItem({
               {TASK_OWNER_ROLE_LABELS[task.assignedRole] || task.assignedRole}
             </Badge>
             <Badge variant="secondary" className="text-[10px] bg-indigo-50 text-indigo-800 border border-indigo-200/60 font-medium">
-              Input: {TASK_INPUT_TYPE_LABELS[task.taskType] || task.taskType}
+              Field: {TASK_INPUT_TYPE_LABELS[task.taskType] || task.taskType}
             </Badge>
             {task.isUploadRequired && (
               <Badge className="text-[10px] bg-rose-50 text-rose-700 border border-rose-200 font-semibold">

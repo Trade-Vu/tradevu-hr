@@ -106,7 +106,13 @@ export default function LeaveBalances({ leaveBalances = [], leaveTypes = [], isA
               (typeof balance.leaveTypeId === 'object' && balance.leaveTypeId?.name) ||
               'Leave';
             const available = balance.available ?? 0;
-            const totalEntitled = balance.totalEntitled ?? 0;
+            const totalEntitled = balance.entitledDays ?? balance.totalEntitled ?? 0;
+            const earnedLeave = balance.earnedLeave ?? totalEntitled;
+            const isAccrualEnabled = Boolean(balance.isAccrualEnabled);
+            const isPreConfirmation = Boolean(balance.isPreConfirmation);
+            const isConfirmationYear = Boolean(balance.isConfirmationYear);
+            const confirmedMonths = balance.confirmedMonthsInYear ?? 12;
+            const isFullAccessOverride = balance.accrualOverrideSource === 'EMPLOYEE' && !isAccrualEnabled;
             const used = balance.used ?? 0;
             const pending = balance.pending ?? 0;
 
@@ -124,9 +130,35 @@ export default function LeaveBalances({ leaveBalances = [], leaveTypes = [], isA
                     {available}
                   </span>
                   <span className="text-xs text-slate-400 tabular-nums">
-                    of {totalEntitled} {totalEntitled === 1 ? 'day' : 'days'}
+                    {isAccrualEnabled && !isPreConfirmation
+                      ? `of ${earnedLeave} earned`
+                      : `of ${totalEntitled} ${totalEntitled === 1 ? 'day' : 'days'}`}
                   </span>
                 </div>
+                {(isPreConfirmation || isConfirmationYear || (isAccrualEnabled && !isPreConfirmation) || isFullAccessOverride) && (
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {isPreConfirmation && (
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                        Pending confirmation
+                      </span>
+                    )}
+                    {isConfirmationYear && !isPreConfirmation && (
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        Confirmation yr · {confirmedMonths}/12 mos
+                      </span>
+                    )}
+                    {isAccrualEnabled && !isPreConfirmation && (
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-sky-50 text-sky-700 border border-sky-200">
+                        Earned · {totalEntitled}d/yr
+                      </span>
+                    )}
+                    {isFullAccessOverride && (
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        Full access override
+                      </span>
+                    )}
+                  </div>
+                )}
                 <p className="mt-1.5 text-[11px] text-slate-400 tabular-nums">
                   {used} used · {pending} pending
                 </p>

@@ -77,13 +77,15 @@ export default function PendingApprovals() {
       </header>
 
       {/* Tabs */}
-      <Tabs defaultValue={!data.isAdmin && data.isManager ? 'leaves' : 'unified'} className="space-y-6">
+      <Tabs defaultValue={!data.isAdmin ? 'leaves' : 'unified'} className="space-y-6">
         <TabsList className="bg-slate-100/90 p-1 rounded-xl h-auto inline-flex flex-wrap border border-slate-200/70">
-          <TabsTrigger value="unified" className={TAB_TRIGGER_CLASS}>
-            <UserCircle className="w-3.5 h-3.5" />
-            <span>Employee Reviews</span>
-            <TabCount count={data.totalEmployeeReviewsCount} />
-          </TabsTrigger>
+          {(data.isAdmin || data.isManager) && (
+            <TabsTrigger value="unified" className={TAB_TRIGGER_CLASS}>
+              <UserCircle className="w-3.5 h-3.5" />
+              <span>Employee Reviews</span>
+              <TabCount count={data.totalEmployeeReviewsCount} />
+            </TabsTrigger>
+          )}
 
           <TabsTrigger value="leaves" className={TAB_TRIGGER_CLASS}>
             <CalendarRange className="w-3.5 h-3.5" />
@@ -116,38 +118,40 @@ export default function PendingApprovals() {
           )}
         </TabsList>
 
-        <TabsContent value="unified" className="mt-0 focus-visible:outline-none">
-          <UnifiedReviewsTab
-            loading={data.loading}
-            totalEmployeeReviewsCount={data.totalEmployeeReviewsCount}
-            unifiedEmployeeIds={data.unifiedEmployeeIds}
-            pendingDocuments={data.pendingDocuments}
-            pendingProfiles={data.pendingProfiles}
-            pendingProfileReviews={data.pendingProfileReviews}
-            pendingTasksReviews={data.pendingTasksReviews}
-            pendingProbationSetups={data.pendingProbationSetups}
-            pendingProbationEnds={data.pendingProbationEnds}
-            pendingProbations={data.pendingProbations}
-            pendingOffboardings={data.pendingOffboardings}
-            getEmployeeName={data.getEmployeeName}
-            getEmployeeDept={data.getEmployeeDept}
-            getEmployeeJobTitle={data.getEmployeeJobTitle}
-            onSelectUnifiedEmployee={(id) => setSelectedUnifiedEmployeeId(id)}
-            onBeginOffboarding={(id) => {
-              setOffboardTargetId(id);
-              setShowOffboardDialog(true);
-            }}
-            approveCompletedTasks={data.approveCompletedTasks}
-            isApprovingTasks={data.isApprovingTasks}
-            approveProbationSetup={data.approveProbationSetup}
-            isApprovingProbationSetup={data.isApprovingProbationSetup}
-            approveProbationEnd={data.approveProbationEnd}
-            isApprovingProbationEnd={data.isApprovingProbationEnd}
-            approveProbation={data.approveProbation}
-            approveOffboarding={data.approveOffboarding}
-            rejectOffboarding={data.rejectOffboarding}
-          />
-        </TabsContent>
+        {(data.isAdmin || data.isManager) && (
+          <TabsContent value="unified" className="mt-0 focus-visible:outline-none">
+            <UnifiedReviewsTab
+              loading={data.loading}
+              totalEmployeeReviewsCount={data.totalEmployeeReviewsCount}
+              unifiedEmployeeIds={data.unifiedEmployeeIds}
+              pendingDocuments={data.pendingDocuments}
+              pendingProfiles={data.pendingProfiles}
+              pendingProfileReviews={data.pendingProfileReviews}
+              pendingTasksReviews={data.pendingTasksReviews}
+              pendingProbationSetups={data.pendingProbationSetups}
+              pendingProbationEnds={data.pendingProbationEnds}
+              pendingProbations={data.pendingProbations}
+              pendingOffboardings={data.pendingOffboardings}
+              getEmployeeName={data.getEmployeeName}
+              getEmployeeDept={data.getEmployeeDept}
+              getEmployeeJobTitle={data.getEmployeeJobTitle}
+              onSelectUnifiedEmployee={(id) => setSelectedUnifiedEmployeeId(id)}
+              onBeginOffboarding={(id) => {
+                setOffboardTargetId(id);
+                setShowOffboardDialog(true);
+              }}
+              approveCompletedTasks={data.approveCompletedTasks}
+              isApprovingTasks={data.isApprovingTasks}
+              approveProbationSetup={data.approveProbationSetup}
+              isApprovingProbationSetup={data.isApprovingProbationSetup}
+              approveProbationEnd={data.approveProbationEnd}
+              isApprovingProbationEnd={data.isApprovingProbationEnd}
+              approveProbation={data.approveProbation}
+              approveOffboarding={data.approveOffboarding}
+              rejectOffboarding={data.rejectOffboarding}
+            />
+          </TabsContent>
+        )}
 
         <TabsContent value="leaves" className="mt-0 focus-visible:outline-none">
           <LeaveApprovalsTab
@@ -224,7 +228,9 @@ export default function PendingApprovals() {
         onOpenChange={(open) => !open && setLeaveConfirmState(null)}
         action={leaveConfirmState?.action}
         employeeName={
-          leaveConfirmState ? data.getEmployeeName(leaveConfirmState.leave.employeeId) : ''
+          leaveConfirmState
+            ? (leaveConfirmState.leave.employee?.fullName || data.getEmployeeName(leaveConfirmState.leave.employeeId))
+            : ''
         }
         isPending={data.isApprovingLeave || data.isRejectingLeave}
         onConfirm={(reason) => {

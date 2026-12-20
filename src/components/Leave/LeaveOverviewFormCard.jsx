@@ -3,6 +3,7 @@ import { format } from "date-fns";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -21,6 +22,7 @@ import {
 import { Upload, Paperclip, XCircle, Calendar, Briefcase } from "lucide-react";
 import LeaveHandoverFormSection from "@/components/Leave/LeaveHandoverFormSection";
 import LeaveDateSelectionSection from "@/components/Leave/LeaveDateSelectionSection";
+import LeaveBalanceIndicator from "@/components/Leave/LeaveBalanceIndicator";
 import { useLeaveOverviewForm } from "@/components/Leave/useLeaveOverviewForm";
 import { formatEmploymentType } from "@/lib/formOptions";
 
@@ -33,6 +35,7 @@ export default function LeaveOverviewFormCard({
   user,
   isAdmin = false,
   isPastLeave = false,
+  initialValues = null,
   employees = [],
   leaveTypes = [],
   leaveBalances = [],
@@ -41,9 +44,11 @@ export default function LeaveOverviewFormCard({
   onSuccess,
 }) {
   const vm = useLeaveOverviewForm({
+    isOpen,
     user,
     isAdmin,
     isPastLeave,
+    initialValues,
     employees,
     leaveTypes,
     leaveBalances,
@@ -78,6 +83,9 @@ export default function LeaveOverviewFormCard({
               </Badge>
             )}
           </div>
+          <DialogDescription className="sr-only">
+            Submit a leave request with dates and supporting details.
+          </DialogDescription>
         </DialogHeader>
 
         <form id="leave-request-form" onSubmit={vm.handleSubmit} className="flex-1 px-6 py-5 space-y-5 overflow-y-auto bg-white">
@@ -144,7 +152,20 @@ export default function LeaveOverviewFormCard({
                 </span>
               </p>
             )}
+            {vm.formData.leave_type && (
+              <LeaveBalanceIndicator
+                allocatedDays={vm.applicantAllocatedDays}
+                selectedBalance={vm.selectedBalance}
+                asOfDate={vm.asOfDate}
+              />
+            )}
           </div>
+
+          {vm.noticeViolationWarning && (
+            <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+              {vm.noticeViolationWarning}
+            </div>
+          )}
 
           <LeaveDateSelectionSection
             formData={vm.formData}

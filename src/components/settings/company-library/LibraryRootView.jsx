@@ -303,16 +303,10 @@ export default function LibraryRootView({
                           <h3 className="text-sm font-bold truncate transition-colors text-slate-900 group-hover:text-indigo-600">
                             {folder.name}
                           </h3>
-                          <p className="text-xs text-slate-500 line-clamp-2 mt-1 min-h-[2rem]">
-                            {folder.description || 'No description provided.'}
-                          </p>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between pt-3 mt-4 text-xs border-t border-slate-100 text-slate-500">
-                        <span className="font-medium text-slate-700">
-                          {assetCount} {assetCount === 1 ? 'document' : 'documents'}
-                        </span>
+                      <div className="flex items-center justify-end pt-3 mt-4 text-xs border-t border-slate-100">
                         <span className="group-hover:translate-x-1 transition-transform text-indigo-600 font-semibold text-[11px] flex items-center gap-0.5">
                           Open folder <ChevronRight className="w-3 h-3" />
                         </span>

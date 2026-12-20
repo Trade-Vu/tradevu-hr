@@ -1,342 +1,335 @@
-import React, { useState, useMemo } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import React, { useState } from "react";
+import { format } from "date-fns";
+import { Calendar as CalendarIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { UserPlus, Briefcase, FileText, ShieldCheck } from "lucide-react";
-import { useQuery } from '@tanstack/react-query';
-import { organizationsApi, employeesApi } from '@/api';
-import { normalizeEmployeeClasses } from '@/lib/formOptions';
-import { isEligibleManager, formatManagerOption, isSuperAdmin } from '@/lib/roleUtils';
-import { useAuth } from '@/lib/AuthContext';
+import { useAddEmployeeForm } from "./add-form/useAddEmployeeForm";
 
-export default function AddEmployeeForm({ templates = [], departments = [], onSubmit, onCancel, isSubmitting }) {
-  const { user } = useAuth();
-  const canAssignSystemRole = isSuperAdmin(user);
-  const { data: orgData } = useQuery({
-    queryKey: ['organization', 'me'],
-    queryFn: async () => {
-      const res = await organizationsApi.getMyOrganization();
-      return res?.data || res;
-    },
-    staleTime: 5 * 60 * 1000,
-  });
+const FIELD_LABEL = "text-xs font-medium text-slate-700 leading-none";
+const CONTROL =
+  "h-10 text-sm bg-white border border-slate-200 rounded-lg px-3.5 focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5 placeholder:text-slate-400 transition-colors w-full";
 
-  const { data: rawEmployees = [], isLoading: loadingEmployees } = useQuery({
-    queryKey: ['allEmployees'],
-    queryFn: async () => {
-      const res = await employeesApi.getAllEmployees();
-      return Array.isArray(res) ? res : res?.data || [];
-    },
-    staleTime: 0,
-    refetchOnMount: 'always',
-  });
-
-  const allEmployees = useMemo(() => {
-    return (Array.isArray(rawEmployees) ? rawEmployees : []).map(emp => ({
-      ...emp,
-      id: String(emp._id || emp.id),
-      fullName: emp.fullName || `${emp.firstName || ''} ${emp.lastName || ''}`.trim() || emp.email,
-      jobTitle: emp.jobTitle || emp.job_title || '',
-      departmentId: emp.departmentId?._id || emp.departmentId?.id || emp.departmentId,
-      departmentName: emp.departmentId?.name || emp.department_name || '',
-      employeeClass: String(emp.employeeClass || emp.employee_class || '').toUpperCase(),
-      status: (emp.employmentStatus || emp.status || '').toUpperCase(),
-      employmentStatus: (emp.employmentStatus || emp.status || '').toUpperCase(),
-      role: String(emp.role || emp.systemRole || emp.userRole || '').toUpperCase(),
-      systemRole: String(emp.role || emp.systemRole || emp.userRole || '').toUpperCase(),
-      isSuperAdmin: Boolean(emp.isSuperAdmin || emp.role === 'SUPER_ADMIN' || emp.systemRole === 'SUPER_ADMIN'),
-      isHrAdmin: Boolean(emp.isHrAdmin || emp.role === 'HR_ADMIN' || emp.systemRole === 'HR_ADMIN'),
-      userActive: Boolean(emp.userActive ?? emp.isUserActive),
-      isUserActive: Boolean(emp.userActive ?? emp.isUserActive),
-      isOrgOwner: Boolean(emp.isOrgOwner),
-    }));
-  }, [rawEmployees]);
-
-  const employeeClasses = normalizeEmployeeClasses(orgData?.employeeClasses);
-
-  const [formData, setFormData] = useState({
-    full_name: "",
-    email: "",
-    job_title: "",
-    department_id: "",
-    manager_id: "",
-    template_id: "",
-    start_date: "",
-    status: "not_started",
-    progress_percentage: 0,
-    employment_type: "FULL_TIME",
-    employeeClass: "",
-    role: "EMPLOYEE",
-  });
-
-  const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email?.trim() || '');
-  const isFormValid = Boolean(
-    formData.full_name?.trim() &&
-    isEmailValid &&
-    formData.start_date &&
-    formData.job_title?.trim() &&
-    formData.department_id &&
-    formData.employeeClass
+function FieldLabelRow({ htmlFor, label, required = false, hint = null }) {
+  return (
+    <div className="flex items-center justify-between gap-2 h-5">
+      <Label htmlFor={htmlFor} className={FIELD_LABEL}>
+        {label} {required && <span className="text-rose-500">*</span>}
+      </Label>
+      {hint && <span className="text-[11px] text-slate-400 leading-none">{hint}</span>}
+    </div>
   );
+}
 
-  const managerOptions = useMemo(() => {
-    const eligibleEmployees = allEmployees.filter((candidateEmployee) =>
-      isEligibleManager(candidateEmployee, employeeClasses)
-    );
-    return eligibleEmployees.map((candidateEmployee) =>
-      formatManagerOption(candidateEmployee, departments, employeeClasses)
-    );
-  }, [allEmployees, departments, employeeClasses]);
+export default function AddEmployeeForm({
+  templates = [],
+  departments = [],
+  onSubmit,
+  onCancel,
+  isSubmitting,
+}) {
+  const {
+    formData,
+    canAssignSystemRole,
+    loadingEmployees,
+    employeeClasses,
+    employmentTypes,
+    managerOptions,
+    showEmailError,
+    missingFields,
+    isFormValid,
+    handleChange,
+    handleBlur,
+    buildSubmissionPayload,
+  } = useAddEmployeeForm({ departments });
+  const [dateOpen, setDateOpen] = useState(false);
 
-  const handleDepartmentChange = (deptId) => {
-    setFormData(prev => ({
-      ...prev,
-      department_id: deptId,
-    }));
-  };
+  const selectedDate = formData.start_date
+    ? new Date(`${formData.start_date}T00:00:00`)
+    : undefined;
+  const hasValidDate = Boolean(selectedDate && !isNaN(selectedDate.getTime()));
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!isFormValid) return;
-    const submissionData = {
-      ...formData,
-      role: canAssignSystemRole ? (formData.role || 'EMPLOYEE') : undefined,
-      manager_id: formData.manager_id && formData.manager_id !== 'none' ? formData.manager_id : undefined,
-      template_id: formData.template_id && formData.template_id !== 'none' ? formData.template_id : undefined,
-    };
-    onSubmit(submissionData);
+    onSubmit(buildSubmissionPayload());
   };
 
-  const handleChange = (field, value) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-  };
+  const missingSummary =
+    missingFields.length > 3
+      ? `${missingFields.slice(0, 3).join(", ")} +${missingFields.length - 3} more`
+      : missingFields.join(", ");
 
   return (
-    <Card className="max-w-3xl mx-auto border shadow-xs rounded-2xl border-slate-200/80 bg-white overflow-hidden">
-      <CardHeader className="px-4 py-4 sm:px-6 sm:py-5 border-b border-slate-200/80 bg-white">
-        <CardTitle className="flex items-center gap-2.5 text-lg sm:text-xl font-heading font-bold text-slate-900">
-          <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-slate-100 text-slate-700 shrink-0">
-            <UserPlus className="w-4 h-4" />
+    <form
+      onSubmit={handleSubmit}
+      className="max-w-3xl mx-auto bg-white border border-slate-200/90 rounded-2xl shadow-2xs overflow-hidden"
+    >
+      <div className="p-5 sm:p-6 space-y-5">
+        {/* Row 1: Identity */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <FieldLabelRow htmlFor="full_name" label="Full Name" required />
+            <Input
+              id="full_name"
+              value={formData.full_name}
+              onChange={(e) => handleChange("full_name", e.target.value)}
+              onBlur={() => handleBlur("full_name")}
+              placeholder="e.g. Jane Doe"
+              required
+              className={CONTROL}
+            />
           </div>
-          <span>New Employee Information</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="p-4 sm:p-6">
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Personal Information */}
-          <div className="space-y-4">
-            <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-              <UserPlus className="w-5 h-5" />
-              Personal Information
-            </h3>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between h-5">
-                  <Label htmlFor="full_name">Full Name *</Label>
-                </div>
-                <Input
-                  id="full_name"
-                  value={formData.full_name}
-                  onChange={(e) => handleChange("full_name", e.target.value)}
-                  placeholder="John Doe"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between h-5">
-                  <Label htmlFor="email">Email *</Label>
-                </div>
-                <Input
-                  id="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => handleChange("email", e.target.value)}
-                  placeholder="john@company.com"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between h-5">
-                  <Label htmlFor="start_date">Start Date *</Label>
-                </div>
-                <Input
+
+          <div className="space-y-1.5">
+            <FieldLabelRow htmlFor="email" label="Work Email" required />
+            <Input
+              id="email"
+              type="email"
+              value={formData.email}
+              onChange={(e) => handleChange("email", e.target.value)}
+              onBlur={() => handleBlur("email")}
+              placeholder="jane@company.com"
+              required
+              className={`${CONTROL} ${
+                showEmailError ? "border-rose-300 focus:border-rose-400 focus:ring-rose-500/10" : ""
+              }`}
+            />
+            {showEmailError && (
+              <p className="text-xs text-rose-600">Enter a valid work email address.</p>
+            )}
+          </div>
+        </div>
+
+        {/* Row 2: Role & Department */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <FieldLabelRow htmlFor="job_title" label="Job Title" required />
+            <Input
+              id="job_title"
+              value={formData.job_title}
+              onChange={(e) => handleChange("job_title", e.target.value)}
+              onBlur={() => handleBlur("job_title")}
+              placeholder="e.g. Software Engineer"
+              required
+              className={CONTROL}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <FieldLabelRow htmlFor="department_id" label="Department" required />
+            <Select
+              value={formData.department_id}
+              onValueChange={(value) => handleChange("department_id", value)}
+            >
+              <SelectTrigger id="department_id" className={CONTROL}>
+                <SelectValue placeholder="Select department" />
+              </SelectTrigger>
+              <SelectContent className="text-sm">
+                {departments.map((dept) => (
+                  <SelectItem key={dept.id} value={dept.id}>
+                    {dept.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {/* Row 3: Classification */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <FieldLabelRow htmlFor="employeeClass" label="Employment Class" required />
+            <Select
+              value={formData.employeeClass}
+              onValueChange={(value) => handleChange("employeeClass", value)}
+            >
+              <SelectTrigger id="employeeClass" className={CONTROL}>
+                <SelectValue placeholder="Select class" />
+              </SelectTrigger>
+              <SelectContent className="text-sm">
+                {employeeClasses.map((cls) => (
+                  <SelectItem key={cls.value} value={cls.value}>
+                    {cls.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <FieldLabelRow htmlFor="employment_type" label="Employment Type" />
+            <Select
+              value={formData.employment_type}
+              onValueChange={(value) => handleChange("employment_type", value)}
+            >
+              <SelectTrigger id="employment_type" className={CONTROL}>
+                <SelectValue placeholder="Select type" />
+              </SelectTrigger>
+              <SelectContent className="text-sm">
+                {employmentTypes.map((type) => (
+                  <SelectItem key={type.value} value={type.value}>
+                    {type.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {/* Row 4: Start Date & Manager */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <FieldLabelRow htmlFor="start_date" label="Start Date" required />
+            <Popover open={dateOpen} onOpenChange={setDateOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
                   id="start_date"
-                  type="date"
-                  value={formData.start_date}
-                  onChange={(e) => handleChange("start_date", e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Job Information */}
-          <div className="space-y-4">
-            <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-              <Briefcase className="w-5 h-5" />
-              Job Details
-            </h3>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between h-5">
-                  <Label htmlFor="job_title">Job Title *</Label>
-                </div>
-                <Input
-                  id="job_title"
-                  value={formData.job_title}
-                  onChange={(e) => handleChange("job_title", e.target.value)}
-                  placeholder="Software Engineer"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between h-5">
-                  <Label htmlFor="department_id">Department *</Label>
-                </div>
-                <Select value={formData.department_id} onValueChange={handleDepartmentChange}>
-                  <SelectTrigger id="department_id">
-                    <SelectValue placeholder="Select department *" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {departments.map((dept) => (
-                      <SelectItem key={dept.id} value={dept.id}>
-                        {dept.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between h-5">
-                  <Label htmlFor="manager_id">Reports To (Manager)</Label>
-                  <span className="text-xs text-slate-400">Optional</span>
-                </div>
-                <Select
-                  value={formData.manager_id || 'none'}
-                  onValueChange={(value) => handleChange("manager_id", value === 'none' ? '' : value)}
-                  disabled={loadingEmployees}
+                  onBlur={() => handleBlur("start_date")}
+                  className={`${CONTROL} flex items-center justify-between text-left cursor-pointer`}
                 >
-                  <SelectTrigger id="manager_id">
-                    <SelectValue
-                      placeholder={
-                        loadingEmployees
-                          ? "Loading managers..."
-                          : managerOptions.length === 0
-                            ? "No managers found"
-                            : "Select manager (optional)"
-                      }
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">No manager selected</SelectItem>
-                    {managerOptions.map((mgr) => (
-                      <SelectItem key={mgr.value} value={mgr.value}>
-                        {mgr.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between h-5">
-                  <Label htmlFor="employeeClass">Employment Class *</Label>
-                </div>
-                <Select value={formData.employeeClass} onValueChange={(value) => handleChange("employeeClass", value)}>
-                  <SelectTrigger id="employeeClass">
-                    <SelectValue placeholder="Select class *" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {employeeClasses.map(cls => (
-                      <SelectItem key={cls.value} value={cls.value}>{cls.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {canAssignSystemRole && (
-                <div className="space-y-2 md:col-span-2">
-                  <div className="flex items-center justify-between h-5">
-                    <Label htmlFor="system_role" className="flex items-center gap-1.5">
-                      <ShieldCheck className="w-3.5 h-3.5 text-slate-500" />
-                      System Role
-                    </Label>
-                    <span className="text-xs text-slate-400">Super Admin only</span>
-                  </div>
-                  <Select value={formData.role || 'EMPLOYEE'} onValueChange={(value) => handleChange("role", value)}>
-                    <SelectTrigger id="system_role">
-                      <SelectValue placeholder="Select system role" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="EMPLOYEE">Employee (Standard Access)</SelectItem>
-                      <SelectItem value="HR_ADMIN">HR Admin (Workforce &amp; Leave Management)</SelectItem>
-                      <SelectItem value="FINANCE_ADMIN">Finance Admin (Payroll &amp; Expenses)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-slate-500">
-                    Controls workspace-level administrative permissions granted when this user accepts their invite.
-                  </p>
-                </div>
-              )}
-            </div>
+                  <span className={hasValidDate ? "text-slate-900" : "text-slate-400"}>
+                    {hasValidDate ? format(selectedDate, "MMM d, yyyy") : "Select start date"}
+                  </span>
+                  <CalendarIcon className="w-4 h-4 text-slate-400 shrink-0" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                className="w-auto p-0 rounded-xl border-slate-200 shadow-lg bg-white"
+              >
+                <Calendar
+                  mode="single"
+                  selected={hasValidDate ? selectedDate : undefined}
+                  onSelect={(date) => {
+                    if (date) {
+                      handleChange("start_date", format(date, "yyyy-MM-dd"));
+                      setDateOpen(false);
+                    }
+                  }}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
           </div>
 
-          {/* Onboarding Template */}
-          <div className="space-y-4">
-            <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-              <FileText className="w-5 h-5" />
-              Onboarding Template
-            </h3>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between h-5">
-                <Label htmlFor="template_id">Select Template</Label>
-                <span className="text-xs text-slate-400">Optional</span>
-              </div>
-              <Select 
-                value={formData.template_id} 
-                onValueChange={(value) => handleChange("template_id", value)}
+          <div className="space-y-1.5">
+            <FieldLabelRow htmlFor="manager_id" label="Reports To (Manager)" hint="Optional" />
+            <Select
+              value={formData.manager_id || "none"}
+              onValueChange={(value) => handleChange("manager_id", value === "none" ? "" : value)}
+              disabled={loadingEmployees}
+            >
+              <SelectTrigger id="manager_id" className={CONTROL}>
+                <SelectValue
+                  placeholder={
+                    loadingEmployees
+                      ? "Loading managers..."
+                      : managerOptions.length === 0
+                      ? "No managers found"
+                      : "Select manager"
+                  }
+                />
+              </SelectTrigger>
+              <SelectContent className="text-sm">
+                <SelectItem value="none">No manager selected</SelectItem>
+                {managerOptions.map((mgr) => (
+                  <SelectItem key={mgr.value} value={mgr.value}>
+                    {mgr.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {/* Row 5: Onboarding & Access */}
+        <div className="pt-5 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className={`space-y-1.5 ${canAssignSystemRole ? "" : "md:col-span-2"}`}>
+            <FieldLabelRow htmlFor="template_id" label="Onboarding Template" hint="Optional" />
+            <Select
+              value={formData.template_id || "none"}
+              onValueChange={(value) => handleChange("template_id", value === "none" ? "" : value)}
+            >
+              <SelectTrigger id="template_id" className={CONTROL}>
+                <SelectValue placeholder="Choose a template" />
+              </SelectTrigger>
+              <SelectContent className="text-sm">
+                <SelectItem value="none">No template</SelectItem>
+                {templates.map((template) => {
+                  const deptLabel = template.department || template.role_type || "All Departments";
+                  const taskSuffix =
+                    template.taskCount > 0
+                      ? ` · ${template.taskCount} ${template.taskCount === 1 ? "task" : "tasks"}`
+                      : "";
+                  return (
+                    <SelectItem key={template.id} value={template.id}>
+                      {template.name} ({deptLabel}
+                      {taskSuffix})
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {canAssignSystemRole && (
+            <div className="space-y-1.5">
+              <FieldLabelRow htmlFor="system_role" label="System Role" hint="Super Admin only" />
+              <Select
+                value={formData.role || "EMPLOYEE"}
+                onValueChange={(value) => handleChange("role", value)}
               >
-                <SelectTrigger>
-                  <SelectValue placeholder="Choose a template (optional)" />
+                <SelectTrigger id="system_role" className={CONTROL}>
+                  <SelectValue placeholder="Select system role" />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No template (Assign default tasks)</SelectItem>
-                  {templates.map((template) => {
-                    const deptLabel = template.department || template.role_type || 'All Departments';
-                    return (
-                      <SelectItem key={template.id} value={template.id}>
-                        {template.name} ({deptLabel})
-                      </SelectItem>
-                    );
-                  })}
+                <SelectContent className="text-sm">
+                  <SelectItem value="EMPLOYEE">Employee (Standard Access)</SelectItem>
+                  <SelectItem value="HR_ADMIN">HR Admin (Workforce &amp; Leave Management)</SelectItem>
+                  <SelectItem value="FINANCE_ADMIN">Finance Admin (Payroll &amp; Expenses)</SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-sm text-slate-500">
-                Templates automatically create tasks and document requests for the employee. If omitted, default tasks are assigned.
-              </p>
             </div>
-          </div>
+          )}
+        </div>
+      </div>
 
-          {/* Actions */}
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-5 border-t border-slate-200/80">
-            <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting} className="w-full sm:w-auto">
-              Cancel
-            </Button>
-            <Button 
-              type="submit" 
-              isLoading={isSubmitting}
-              disabled={!isFormValid || isSubmitting}
-              className={`w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white transition-all duration-200 ${
-                !isFormValid 
-                ? 'opacity-60 cursor-not-allowed select-none'
-                : 'shadow-xs'
-              }`}
-            >
-              {isSubmitting ? "Creating..." : "Create Employee"}
-            </Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+      {/* Footer */}
+      <div className="px-5 sm:px-6 py-4 border-t border-slate-100 bg-slate-50/40 flex items-center justify-between gap-4">
+        <div className="text-xs text-slate-500 hidden sm:flex items-center gap-2 min-w-0">
+          {isFormValid ? (
+            <>
+              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+              <span>Ready to create &amp; send invite</span>
+            </>
+          ) : (
+            <span className="truncate">Missing: {missingSummary}</span>
+          )}
+        </div>
+        <div className="flex items-center gap-2.5 ml-auto">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onCancel}
+            disabled={isSubmitting}
+            className="h-9 px-4 text-xs font-semibold text-slate-700 border-slate-200 hover:bg-white rounded-lg cursor-pointer"
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            isLoading={isSubmitting}
+            disabled={!isFormValid || isSubmitting}
+            className="h-9 px-5 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            {isSubmitting ? "Creating..." : "Create & Send Invite"}
+          </Button>
+        </div>
+      </div>
+    </form>
   );
 }

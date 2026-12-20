@@ -54,15 +54,21 @@ export const leaveApi = {
     return apiClient.put(`/leave/requests/${id}/cancel`);
   },
 
-  getMyBalance: async (year) => {
-    return apiClient.get('/leave/balances/my', { params: year ? { year } : {} });
+  getMyBalance: async (year, asOfDate) => {
+    const params = {};
+    if (year) params.year = year;
+    if (asOfDate) params.asOfDate = asOfDate;
+    return apiClient.get('/leave/balances/my', { params });
   },
 
-  getBalances: async (employeeId, year) => {
+  getBalances: async (employeeId, year, asOfDate) => {
     if (!employeeId) {
-      return leaveApi.getMyBalance(year);
+      return leaveApi.getMyBalance(year, asOfDate);
     }
-    return apiClient.get(`/leave/balances/${employeeId}`, { params: year ? { year } : {} });
+    const params = {};
+    if (year) params.year = year;
+    if (asOfDate) params.asOfDate = asOfDate;
+    return apiClient.get(`/leave/balances/${employeeId}`, { params });
   },
 
   submitLeavePlan: async (year, plannedDates) => {

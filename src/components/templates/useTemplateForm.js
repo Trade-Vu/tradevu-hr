@@ -133,13 +133,17 @@ export function useTemplateForm({ initialData, onSubmit, orgData }) {
       taskType: taskToEdit.taskType || TASK_INPUT_TYPES.CHECKBOX,
       assignedRole: taskToEdit.assignedRole || TASK_OWNER_ROLES.EMPLOYEE,
       completionRule: taskToEdit.completionRule || COMPLETION_RULES.AUTO_ON_SUBMIT,
-      inputSubType: taskToEdit.inputConfig?.subType || SINGLE_INPUT_SUBTYPES.TEXT,
+      inputSubType:
+        taskToEdit.inputConfig?.subType === SINGLE_INPUT_SUBTYPES.SHORT_ANSWER
+          ? SINGLE_INPUT_SUBTYPES.TEXT
+          : taskToEdit.inputConfig?.subType || SINGLE_INPUT_SUBTYPES.TEXT,
       inputLabel: taskToEdit.inputConfig?.label || "",
       inputPlaceholder: taskToEdit.inputConfig?.placeholder || "",
       optionsText: (taskToEdit.inputConfig?.options || []).join(", "),
       allowMultiple: taskToEdit.inputConfig?.allowMultiple !== false,
       templateUrl: taskToEdit.templateUrl || "",
       templateName: taskToEdit.templateName || "",
+      companyAssetId: taskToEdit.companyAssetId || null,
       isUploadRequired: Boolean(taskToEdit.isUploadRequired),
     });
 
@@ -220,16 +224,16 @@ export function useTemplateForm({ initialData, onSubmit, orgData }) {
       deadline_days: Number(newTask.deadline_days) || 7,
       category: newTask.category || "General",
       taskType: newTask.taskType,
-      assignedRole: newTask.assignedRole,
+      assignedRole: TASK_OWNER_ROLES.EMPLOYEE,
       completionRule: newTask.completionRule,
       inputConfig,
       templateUrl: newTask.templateUrl || "",
       templateName: newTask.templateName || "",
       companyAssetId: newTask.companyAssetId || null,
       isUploadRequired: Boolean(
-        newTask.isUploadRequired ||
         newTask.taskType === TASK_INPUT_TYPES.FILE_UPLOAD ||
-        newTask.taskType === TASK_INPUT_TYPES.DOCUMENT_SIGNING
+          newTask.taskType === TASK_INPUT_TYPES.DOCUMENT_SIGNING ||
+          Boolean(newTask.templateUrl)
       ),
     };
 

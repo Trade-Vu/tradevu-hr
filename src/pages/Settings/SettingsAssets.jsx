@@ -52,7 +52,7 @@ export default function SettingsAssets() {
           className="h-9 px-4 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg shadow-sm gap-1.5 cursor-pointer self-start md:self-auto"
         >
           <Plus className="w-4 h-4" />
-          <span>Add & Assign Asset</span>
+          <span>Assign Item</span>
         </Button>
       </header>
 

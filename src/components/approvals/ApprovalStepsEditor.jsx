@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowDown, ArrowUp, Plus, Trash2, User } from 'lucide-react';
 import { employeesApi } from '@/api';
+import { isOnboardedStatus } from '@/lib/employmentStatus';
 import {
   APPROVER_ROLE_OPTIONS,
   APPROVAL_STEP_SEQUENCE,
@@ -35,13 +36,28 @@ export default function ApprovalStepsEditor({
 
   const availableEmployees = useMemo(() => {
     const list = propEmployees && propEmployees.length > 0 ? propEmployees : rawFetchedEmployees;
-    return (Array.isArray(list) ? list : []).map((emp) => ({
-      id: String(emp.id || emp._id),
-      userId: emp.userId ? String(emp.userId) : String(emp.id || emp._id),
-      fullName: emp.fullName || `${emp.firstName || ''} ${emp.lastName || ''}`.trim() || emp.email || 'Unnamed Employee',
-      email: emp.email || '',
-      jobTitle: emp.jobTitle || emp.job_title || emp.role || '',
-    }));
+    return (Array.isArray(list) ? list : []).map((emp) => {
+      const rawUserId = emp.userId?._id || emp.userId?.id || emp.userId;
+      const statusUpper = String(
+        emp.employmentStatus || emp.employment_status || emp.status || ''
+      ).toUpperCase();
+      const isOnboarded = statusUpper
+        ? isOnboardedStatus(statusUpper)
+        : emp.userActive !== false && emp.isActive !== false;
+
+      return {
+        id: String(emp.id || emp._id),
+        userId: rawUserId ? String(rawUserId) : undefined,
+        fullName:
+          emp.fullName ||
+          `${emp.firstName || ''} ${emp.lastName || ''}`.trim() ||
+          emp.email ||
+          'Unnamed Employee',
+        email: emp.email || '',
+        jobTitle: emp.jobTitle || emp.job_title || '',
+        isOnboarded,
+      };
+    });
   }, [propEmployees, rawFetchedEmployees]);
 
   const emit = (next) => onChange(next.map((step, index) => ({ ...step, order: index + 1 })));
@@ -63,19 +79,19 @@ export default function ApprovalStepsEditor({
 
   const updateCustomApprover = (index, selectedId) => {
     const selected = availableEmployees.find(
-      (e) => String(e.id) === String(selectedId) || String(e.userId) === String(selectedId)
+      (e) => String(e.id) === String(selectedId) || (e.userId && String(e.userId) === String(selectedId))
     );
     emit(
-      steps.map((step, i) =>
-        i === index
-          ? {
-              ...step,
-              userId: selected?.userId || selected?.id,
-              employeeId: selected?.id,
-              approverName: selected?.fullName || 'Custom Approver',
-            }
-          : step
-      )
+      steps.map((step, i) => {
+        if (i !== index) return step;
+        const { userId: _prevUserId, ...rest } = step;
+        return {
+          ...rest,
+          ...(selected?.userId ? { userId: selected.userId } : {}),
+          employeeId: selected?.id,
+          approverName: selected?.fullName || 'Custom Approver',
+        };
+      })
     );
   };
 
@@ -201,19 +217,31 @@ export default function ApprovalStepsEditor({
                         <SelectValue placeholder="Select a specific employee..." />
                       </SelectTrigger>
                       <SelectContent className="max-h-56">
-                        {availableEmployees.map((emp) => (
-                          <SelectItem key={emp.id} value={emp.id} className="text-xs">
-                            <div className="flex items-center gap-2">
-                              <span className="font-medium text-slate-800">{emp.fullName}</span>
-                              {emp.jobTitle && (
-                                <span className="text-[11px] text-slate-400">· {emp.jobTitle}</span>
-                              )}
-                              {emp.email && (
-                                <span className="text-[10px] text-slate-400 font-mono">({emp.email})</span>
-                              )}
-                            </div>
-                          </SelectItem>
-                        ))}
+                        {availableEmployees
+                          .filter(
+                            (emp) =>
+                              emp.isOnboarded ||
+                              String(emp.id) === String(currentApproverId) ||
+                              (emp.userId && String(emp.userId) === String(currentApproverId))
+                          )
+                          .map((emp) => (
+                            <SelectItem key={emp.id} value={emp.id} className="text-xs">
+                              <div className="flex items-center gap-2">
+                                <span className="font-medium text-slate-800">{emp.fullName}</span>
+                                {!emp.isOnboarded && (
+                                  <span className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0 rounded">
+                                    Pending onboarding
+                                  </span>
+                                )}
+                                {emp.jobTitle && (
+                                  <span className="text-[11px] text-slate-400">· {emp.jobTitle}</span>
+                                )}
+                                {emp.email && (
+                                  <span className="text-[10px] text-slate-400 font-mono">({emp.email})</span>
+                                )}
+                              </div>
+                            </SelectItem>
+                          ))}
                       </SelectContent>
                     </Select>
                   </div>

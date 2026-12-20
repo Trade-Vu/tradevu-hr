@@ -9,10 +9,10 @@ export const TASK_INPUT_TYPES = {
 
 export const TASK_INPUT_TYPE_LABELS = {
   [TASK_INPUT_TYPES.CHECKBOX]: 'Checkbox / Acknowledgment',
-  [TASK_INPUT_TYPES.INPUT]: 'Single Input Response',
+  [TASK_INPUT_TYPES.INPUT]: 'Text',
   [TASK_INPUT_TYPES.MULTI_SELECT]: 'Choice / Multi-Select',
-  [TASK_INPUT_TYPES.FILE_UPLOAD]: 'File Upload / Evidence',
-  [TASK_INPUT_TYPES.DOCUMENT_SIGNING]: 'Template Download & Re-upload',
+  [TASK_INPUT_TYPES.FILE_UPLOAD]: 'Attachment',
+  [TASK_INPUT_TYPES.DOCUMENT_SIGNING]: 'Template Download & Upload',
   [TASK_INPUT_TYPES.ASSET_CONFIRMATION]: 'Assigned Asset Confirmation',
 };
 

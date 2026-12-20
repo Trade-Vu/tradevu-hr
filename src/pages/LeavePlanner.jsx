@@ -15,6 +15,19 @@ import {
 } from "@/components/ui/alert-dialog";
 import { getNormalizedRole, isManager as isManagerRole } from "@/lib/roleUtils";
 import { formatLeaveStatus, getLeaveStatusBadgeClass } from "@/lib/leaveStatus";
+import { getRefId } from "@/lib/utils";
+
+function formatStepRoleLabel(step) {
+  if (!step?.role) return "Approver";
+  const r = String(step.role).trim().toUpperCase();
+  if (r === "LINE_MANAGER" || r === "MANAGER") return "Line Manager";
+  if (r === "HEAD_OF_DEPARTMENT") return "Head of Department";
+  if (r === "HR_ADMIN") return "HR Admin";
+  if (r === "SUPER_ADMIN") return "Super Admin";
+  if (r === "FINANCE_ADMIN" || r === "FINANCE") return "Finance Admin";
+  if (r === "OTHER") return step.approverName || "Designated Approver";
+  return step.approverName || r;
+}
 
 export default function LeavePlanner() {
   const { user } = useAuth();
@@ -22,19 +35,28 @@ export default function LeavePlanner() {
   const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear());
   const role = getNormalizedRole(user);
   const isAdminOrManager = role === 'SUPER_ADMIN' || role === 'HR_ADMIN' || isManagerRole(user);
-  // SUPER_ADMIN can see the team plans for visibility, but leave plan review is an HR/manager action.
-  const canReviewPlans = isAdminOrManager && role !== 'SUPER_ADMIN';
+  const currentUserEmpId = getRefId(user?.employeeId);
   const [capacityConflict, setCapacityConflict] = useState(null); // { planId, conflicts }
   const [selectedPlan, setSelectedPlan] = useState(null);
 
-  const { data: teamPlans, isLoading } = useQuery({
+  const { data: teamPlans = [], isLoading } = useQuery({
     queryKey: ['leave-plans-team', selectedYear, null],
     queryFn: async () => {
       const res = await leaveApi.getTeamLeavePlans(selectedYear);
       return Array.isArray(res) ? res : res?.data || [];
     },
-    enabled: isAdminOrManager,
+    enabled: Boolean(user),
   });
+
+  const canRowBeReviewed = (plan) => {
+    if (!plan || plan.status !== 'PENDING') return false;
+    if (typeof plan.canCurrentUserReview === 'boolean') {
+      return plan.canCurrentUserReview;
+    }
+    const planEmpId = getRefId(plan.employeeId);
+    const isOwn = currentUserEmpId && planEmpId && currentUserEmpId === planEmpId;
+    return isAdminOrManager && !isOwn;
+  };
 
   const activeSelectedPlan = useMemo(() => {
     if (!selectedPlan) return null;
@@ -75,7 +97,7 @@ export default function LeavePlanner() {
         <LeaveHeatmapCalendar year={selectedYear} onYearChange={setSelectedYear} />
       </div>
 
-      {isAdminOrManager && (
+      { (isAdminOrManager || teamPlans.length > 0) && (
         <Card className="mt-8">
           <CardHeader>
             <CardTitle>Team Leave Plans Approval ({selectedYear})</CardTitle>
@@ -125,9 +147,17 @@ export default function LeavePlanner() {
                         </span>
                       </TableCell>
                       <TableCell>
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-semibold inline-flex items-center gap-1 border ${getLeaveStatusBadgeClass(plan.status)}`}>
-                          {formatLeaveStatus(plan.status)}
-                        </span>
+                        <div className="space-y-1">
+                          <span className={`px-2.5 py-1 rounded-full text-xs font-semibold inline-flex items-center gap-1 border ${getLeaveStatusBadgeClass(plan.status)}`}>
+                            {formatLeaveStatus(plan.status)}
+                          </span>
+                          {plan.status === 'PENDING' && Array.isArray(plan.approvalLevels) && plan.approvalLevels.length > 0 && (
+                            <div className="text-[11px] text-slate-500">
+                              Step {(plan.currentApprovalLevel || 0) + 1} of {plan.approvalLevels.length} · Awaiting{' '}
+                              {formatStepRoleLabel(plan.currentStep || plan.approvalLevels[plan.currentApprovalLevel || 0])}
+                            </div>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-2">
@@ -140,7 +170,7 @@ export default function LeavePlanner() {
                             <Eye className="w-4 h-4" />
                             View Details
                           </Button>
-                          {canReviewPlans && plan.status === 'PENDING' && (
+                          {canRowBeReviewed(plan) && (
                             <>
                               <Button
                                 size="sm"
@@ -176,7 +206,7 @@ export default function LeavePlanner() {
         plan={activeSelectedPlan}
         isOpen={Boolean(activeSelectedPlan)}
         onClose={() => setSelectedPlan(null)}
-        canReview={canReviewPlans}
+        canReview={canRowBeReviewed(activeSelectedPlan)}
         onApprove={(planId) => reviewMutation.mutate({ planId, action: 'approved' })}
         onReject={(planId) => reviewMutation.mutate({ planId, action: 'rejected' })}
         isReviewing={reviewMutation.isPending}

@@ -16,7 +16,7 @@ import OutOfOfficeWidget from '@/components/dashboard/OutOfOfficeWidget';
 import CelebrationsWidget from '@/components/dashboard/CelebrationsWidget';
 import RecentActivity from '@/components/dashboard/RecentActivity';
 import EmployeeQuickPreviewSheet from '@/components/dashboard/EmployeeQuickPreviewSheet';
-import DashboardEmptyState from '@/components/dashboard/DashboardEmptyState';
+import OverviewSetupBanner from '@/components/dashboard/OverviewSetupBanner';
 
 export default function Dashboard() {
   const {
@@ -65,19 +65,13 @@ export default function Dashboard() {
     return <Navigate to={PAGE_ROUTES.EMPLOYEE_SELF_SERVICE} replace />;
   }
 
-  // Check if organization has 1 or fewer employees
-  if (employees.length <= 1) {
-    return (
-      <div className="p-4 sm:p-8 mx-auto max-w-7xl">
-        <DashboardEmptyState user={user} />
-      </div>
-    );
-  }
-
   return (
     <div className="p-4 sm:p-6 lg:p-8 mx-auto space-y-6 sm:space-y-8 max-w-7xl font-sans text-slate-900">
       {/* 1. Executive Greeting & Live Header */}
       <DashboardHeader user={user} totalPendingApprovals={totalPendingApprovals} />
+
+      {/* 2. First-Signup Setup Progress Banner (tracks real activity completion) */}
+      <OverviewSetupBanner user={user} employees={employees} />
 
       {/* 2. Priority Approvals Alert (if any pending employee profiles) */}
       {pendingProfilesCount > 0 && (

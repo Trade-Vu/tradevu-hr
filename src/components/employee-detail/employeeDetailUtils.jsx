@@ -76,6 +76,8 @@ export const mapEmployeeData = (e) => {
     employment_type: e.employmentType || e.employment_type || 'FULL_TIME',
     employeeClass: e.employeeClass || e.employee_class || 'PERMANENT',
     start_date: parseSafeDate(e.hireDate || e.start_date),
+    confirmation_date: parseSafeDate(e.confirmationDate || e.confirmation_date),
+    isAccrualEnabled: typeof e.isAccrualEnabled === 'boolean' ? e.isAccrualEnabled : null,
     probation_start_date: parseSafeDate(e.probationStartDate || e.probation_start_date),
     probation_end_date: parseSafeDate(e.probationEndDate || e.probation_end_date),
     personal_info: {
@@ -248,6 +250,12 @@ export const getEmployeeDirtyPayload = (original, current) => {
   const currStartDate = parseSafeDate(current.start_date);
   if (origStartDate !== currStartDate) {
     dirty.hireDate = currStartDate || null;
+  }
+
+  const origConfDate = parseSafeDate(original.confirmation_date || original.confirmationDate);
+  const currConfDate = parseSafeDate(current.confirmation_date);
+  if (origConfDate !== currConfDate) {
+    dirty.confirmationDate = currConfDate || null;
   }
 
   const origProbationStart = parseSafeDate(original.probation_start_date || original.probationStartDate);

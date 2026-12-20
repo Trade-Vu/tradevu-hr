@@ -33,6 +33,8 @@ export default function EmployeeDetailTabContent({
   requestCompensationUpdateMutation,
   documents,
   canApprove,
+  onUpdateAccrualOverride,
+  isUpdatingAccrualOverride,
   createDocumentMutation,
   approveDocumentMutation,
   rejectDocumentMutation,
@@ -85,6 +87,9 @@ export default function EmployeeDetailTabContent({
           employeeLeaveBalances={employeeLeaveBalances}
           leaveTypes={leaveTypes}
           leaveRequests={leaveRequests}
+          canApprove={canApprove}
+          onUpdateAccrualOverride={onUpdateAccrualOverride}
+          isUpdatingAccrualOverride={isUpdatingAccrualOverride}
         />
       );
     case "financial":

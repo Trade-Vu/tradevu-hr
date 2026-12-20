@@ -98,11 +98,20 @@ export function useLeaveRequestDialogForm({
   }, [employees, formData.employee_id]);
 
   const targetEmployeeId = formData.employee_id;
+  const selectedStartDate = formData.useMultipleDates
+    ? formData.selectedDates?.[0] || ""
+    : formData.start_date || "";
+  const targetYear =
+    selectedStartDate && /^\d{4}/.test(selectedStartDate)
+      ? Number(selectedStartDate.slice(0, 4))
+      : new Date().getFullYear();
+  const asOfDate = !editingLeave && !isPastLeave && selectedStartDate ? selectedStartDate : undefined;
+
   const { data: targetEmployeeBalances = [] } = useQuery({
-    queryKey: ['leave-balances', targetEmployeeId],
+    queryKey: ['leave-balances', targetEmployeeId, targetYear, asOfDate || 'today'],
     queryFn: async () => {
       if (!targetEmployeeId) return [];
-      const res = await leaveApi.getBalances(targetEmployeeId);
+      const res = await leaveApi.getBalances(targetEmployeeId, targetYear, asOfDate);
       return normalizeBalanceList(res);
     },
     enabled: Boolean(open && targetEmployeeId),
@@ -255,6 +264,7 @@ export function useLeaveRequestDialogForm({
     hasNoticePeriod,
     noticeDays,
     minAllowedDate,
+    asOfDate,
     addSelectedDate,
     removeSelectedDate,
     handleDocUpload,

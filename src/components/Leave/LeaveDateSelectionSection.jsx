@@ -22,15 +22,12 @@ export default function LeaveDateSelectionSection({
   addSelectedDate,
   removeSelectedDate,
 }) {
-  const dateMode = formData.useMultipleDates ? "multiple" : formData.isHalfDay ? "half" : "full";
+  const dateMode = formData.useMultipleDates ? "multiple" : "full";
 
   const handleDateModeChange = (mode) => {
     if (mode === "full") {
       if (formData.isHalfDay) handleHalfDayToggle(false);
       if (formData.useMultipleDates) handleMultipleDatesToggle(false);
-    } else if (mode === "half") {
-      if (formData.useMultipleDates) handleMultipleDatesToggle(false);
-      if (!formData.isHalfDay) handleHalfDayToggle(true);
     } else {
       if (formData.isHalfDay) handleHalfDayToggle(false);
       if (!formData.useMultipleDates) handleMultipleDatesToggle(true);
@@ -43,7 +40,6 @@ export default function LeaveDateSelectionSection({
         <div className="inline-flex p-0.5 rounded-lg bg-slate-100 border border-slate-200/80">
           {[
             { id: "full", label: "Full Days" },
-            { id: "half", label: "Half Day" },
             { id: "multiple", label: "Multiple Dates" },
           ].map((opt) => (
             <button
@@ -73,41 +69,36 @@ export default function LeaveDateSelectionSection({
       </div>
 
       {!formData.useMultipleDates ? (
-        <div className={`grid gap-4 ${formData.isHalfDay ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"}`}>
+        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label className={FIELD_LABEL}>
-              {formData.isHalfDay ? "Date" : "Start Date"} <span className="text-rose-500">*</span>
+              Start Date <span className="text-rose-500">*</span>
             </Label>
             <Input
               type="date"
               value={formData.start_date}
               min={minAllowedDate}
               max={isPastLeave ? format(new Date(), "yyyy-MM-dd") : undefined}
-              onChange={(e) => {
-                handleDateChange("start_date", e.target.value);
-                if (formData.isHalfDay) handleDateChange("end_date", e.target.value);
-              }}
+              onChange={(e) => handleDateChange("start_date", e.target.value)}
               className={CONTROL}
               required
             />
           </div>
 
-          {!formData.isHalfDay && (
-            <div className="space-y-1.5">
-              <Label className={FIELD_LABEL}>
-                End Date <span className="text-rose-500">*</span>
-              </Label>
-              <Input
-                type="date"
-                value={formData.end_date}
-                min={formData.start_date || minAllowedDate}
-                max={isPastLeave ? format(new Date(), "yyyy-MM-dd") : undefined}
-                onChange={(e) => handleDateChange("end_date", e.target.value)}
-                className={CONTROL}
-                required
-              />
-            </div>
-          )}
+          <div className="space-y-1.5">
+            <Label className={FIELD_LABEL}>
+              End Date <span className="text-rose-500">*</span>
+            </Label>
+            <Input
+              type="date"
+              value={formData.end_date}
+              min={formData.start_date || minAllowedDate}
+              max={isPastLeave ? format(new Date(), "yyyy-MM-dd") : undefined}
+              onChange={(e) => handleDateChange("end_date", e.target.value)}
+              className={CONTROL}
+              required
+            />
+          </div>
         </div>
       ) : (
         <div className="space-y-2">

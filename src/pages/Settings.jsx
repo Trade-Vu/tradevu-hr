@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  Building2,
   Settings as SettingsIcon,
   FolderArchive,
   CheckCircle,
@@ -14,8 +15,17 @@ import {
   Laptop,
 } from "lucide-react";
 import { PAGE_ROUTES } from "@/constants/pageRoutes";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import OrganizationSetup from "@/pages/OrganizationSetup";
 
 const SETTINGS_SECTIONS = [
+  {
+    title: "Company Profile",
+    description: "Manage your company legal details, industry, workforce size, and contact information.",
+    isOrgModal: true,
+    icon: Building2,
+    color: "text-slate-700 bg-slate-100 border-slate-200",
+  },
   {
     title: "Asset Catalog",
     description: "Manage the equipment catalog, descriptions, and available stock used for onboarding.",
@@ -82,6 +92,8 @@ const SETTINGS_SECTIONS = [
 ];
 
 export default function Settings() {
+  const [isOrgSetupOpen, setIsOrgSetupOpen] = useState(false);
+
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-20">
       <div className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-7 shadow-xs">
@@ -96,12 +108,8 @@ export default function Settings() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {SETTINGS_SECTIONS.map((section) => {
           const Icon = section.icon;
-          return (
-            <Link
-              key={section.title}
-              to={section.url}
-              className="group bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl p-5 transition-all duration-200 shadow-2xs hover:shadow-md flex flex-col justify-between"
-            >
+          const cardContent = (
+            <>
               <div className="space-y-3">
                 <div className={`w-10 h-10 rounded-xl ${section.color} border flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}>
                   <Icon className="w-5 h-5" />
@@ -120,10 +128,47 @@ export default function Settings() {
                 <span className="font-medium text-[11px]">Configure settings</span>
                 <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
               </div>
+            </>
+          );
+
+          if (section.isOrgModal) {
+            return (
+              <button
+                key={section.title}
+                type="button"
+                onClick={() => setIsOrgSetupOpen(true)}
+                className="group text-left bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl p-5 transition-all duration-200 shadow-2xs hover:shadow-md flex flex-col justify-between cursor-pointer"
+              >
+                {cardContent}
+              </button>
+            );
+          }
+
+          return (
+            <Link
+              key={section.title}
+              to={section.url}
+              className="group bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl p-5 transition-all duration-200 shadow-2xs hover:shadow-md flex flex-col justify-between"
+            >
+              {cardContent}
             </Link>
           );
         })}
       </div>
+
+      <Dialog open={isOrgSetupOpen} onOpenChange={setIsOrgSetupOpen}>
+        <DialogContent className="max-w-2xl p-0 bg-transparent border-0 shadow-none">
+          <DialogTitle className="sr-only">Company Profile Setup</DialogTitle>
+          <DialogDescription className="sr-only">
+            Update your organization profile, industry, company size, and contact details.
+          </DialogDescription>
+          <OrganizationSetup
+            asModal={true}
+            onComplete={() => setIsOrgSetupOpen(false)}
+            onCancel={() => setIsOrgSetupOpen(false)}
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

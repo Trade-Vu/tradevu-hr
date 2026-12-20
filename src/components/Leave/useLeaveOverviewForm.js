@@ -17,9 +17,11 @@ import {
 } from "./leaveEligibilityUtils";
 
 export function useLeaveOverviewForm({
+  isOpen = true,
   user,
   isAdmin = false,
   isPastLeave = false,
+  initialValues = null,
   employees = [],
   leaveTypes = [],
   leaveBalances = [],
@@ -58,15 +60,27 @@ export function useLeaveOverviewForm({
 
   const applicantEmployeeId = applicantEmployee?._id || applicantEmployee?.id;
 
-  // Query applicant employee's balances so admins see and validate against target employee data
+  const isValidCalendarDate = (val) =>
+    typeof val === "string" && /^(19|20)\d{2}-\d{2}-\d{2}$/.test(val);
+
+  const selectedStartDate = formData.useMultipleDates
+    ? formData.selectedDates?.[0] || ""
+    : formData.start_date || "";
+  const hasValidStartDate = isValidCalendarDate(selectedStartDate);
+  const targetYear = hasValidStartDate
+    ? Number(selectedStartDate.slice(0, 4))
+    : new Date().getFullYear();
+  const asOfDate = !isPastLeave && hasValidStartDate ? selectedStartDate : undefined;
+
+  // Query applicant employee's balances (projected as of startDate for future-dated earned leave)
   const { data: targetApplicantBalances = [], isLoading: isLoadingApplicantBalances } = useQuery({
-    queryKey: ['leave-balances', applicantEmployeeId],
+    queryKey: ['leave-balances', applicantEmployeeId, targetYear, asOfDate || 'today'],
     queryFn: async () => {
       if (!applicantEmployeeId) return [];
-      const res = await leaveApi.getBalances(applicantEmployeeId);
+      const res = await leaveApi.getBalances(applicantEmployeeId, targetYear, asOfDate);
       return normalizeBalanceList(res);
     },
-    enabled: Boolean(applicantEmployeeId),
+    enabled: Boolean(isOpen && applicantEmployeeId),
   });
 
   const effectiveBalances = useMemo(() => {
@@ -148,56 +162,78 @@ export function useLeaveOverviewForm({
 
   const calculateDays = (start, end) => calculateWorkingDays(start, end, publicHolidays);
 
-  // If selected dates are before minAllowedDate, adjust them
+  // Pre-fill form when launched from Leave Planner ("Request Leave")
   useEffect(() => {
-    if (!isPastLeave && minAllowedDate) {
-      if (formData.start_date && formData.start_date < minAllowedDate) {
-        setFormData((prev) => {
-          const newStart = minAllowedDate;
-          const newEnd = prev.end_date && prev.end_date < minAllowedDate ? minAllowedDate : prev.end_date;
-          const days = calculateDays(newStart, newEnd);
-          return {
-            ...prev,
-            start_date: newStart,
-            end_date: newEnd,
-            total_days: prev.isHalfDay ? days * 0.5 : days,
-          };
-        });
-      }
-      if (formData.selectedDates?.length > 0 && formData.selectedDates.some((d) => d < minAllowedDate)) {
-        const filtered = formData.selectedDates.filter((d) => d >= minAllowedDate);
-        const workingDays = filtered.reduce(
-          (total, d) => total + calculateWorkingDays(d, d, publicHolidays),
-          0
-        );
-        setFormData((prev) => ({
-          ...prev,
-          selectedDates: filtered,
-          total_days: prev.isHalfDay ? workingDays * 0.5 : workingDays,
-        }));
-      }
-    }
-  }, [minAllowedDate, isPastLeave]);
-
-  useEffect(() => {
+    if (!isOpen || !initialValues?.startDate) return;
+    const startVal = initialValues.startDate;
+    const endVal = initialValues.endDate || initialValues.startDate;
+    const days = calculateDays(startVal, endVal);
     setFormData((prev) => ({
       ...prev,
-      start_date: "",
-      end_date: "",
+      leave_type: initialValues.leaveTypeId || prev.leave_type,
+      useMultipleDates: false,
+      isHalfDay: false,
+      start_date: startVal,
+      end_date: endVal,
       selectedDates: [],
-      total_days: 0,
+      total_days: days,
     }));
+  }, [isOpen, initialValues]);
+
+  const noticeViolationWarning = useMemo(() => {
+    if (isPastLeave || !minAllowedDate) return null;
+    if (formData.useMultipleDates) {
+      if (!noticeDays) return null;
+      const badDate = (formData.selectedDates || []).find((d) => isValidCalendarDate(d) && d < minAllowedDate);
+      if (badDate) {
+        return `${badDate} is within the required ${noticeDays}-day notice period (earliest allowed: ${minAllowedDate}).`;
+      }
+      return null;
+    }
+    if (isValidCalendarDate(formData.start_date) && formData.start_date < minAllowedDate) {
+      if (noticeDays > 0) {
+        return `Start date ${formData.start_date} is within the required ${noticeDays}-day notice period (earliest allowed: ${minAllowedDate}).`;
+      }
+      return `Start date cannot be in the past.`;
+    }
+    if (isValidCalendarDate(formData.end_date)) {
+      if (noticeDays > 0 && formData.end_date < minAllowedDate) {
+        return `End date ${formData.end_date} is within the required ${noticeDays}-day notice period (earliest allowed: ${minAllowedDate}).`;
+      }
+      if (isValidCalendarDate(formData.start_date) && formData.end_date < formData.start_date) {
+        return `End date cannot be earlier than start date.`;
+      }
+    }
+    return null;
+  }, [isPastLeave, noticeDays, minAllowedDate, formData.useMultipleDates, formData.selectedDates, formData.start_date, formData.end_date]);
+
+  useEffect(() => {
+    const computedDays = formData.useMultipleDates
+      ? (formData.selectedDates || [])
+          .filter(isValidCalendarDate)
+          .reduce((total, d) => total + calculateWorkingDays(d, d, publicHolidays), 0)
+      : isValidCalendarDate(formData.start_date) && isValidCalendarDate(formData.end_date)
+        ? calculateWorkingDays(formData.start_date, formData.end_date, publicHolidays)
+        : 0;
+
+    setFormData((prev) =>
+      prev.total_days === computedDays ? prev : { ...prev, total_days: computedDays }
+    );
+  }, [formData.useMultipleDates, formData.start_date, formData.end_date, formData.selectedDates, publicHolidays]);
+
+  useEffect(() => {
+    if (isPastLeave) {
+      setFormData((prev) => ({
+        ...prev,
+        start_date: "",
+        end_date: "",
+        selectedDates: [],
+        total_days: 0,
+      }));
+    }
   }, [isPastLeave]);
 
   const handleDateChange = (field, value) => {
-    if (field === "start_date" && minAllowedDate && value < minAllowedDate) {
-      toast.error(`Start date cannot be earlier than ${minAllowedDate} (${noticeDays} day(s) notice required).`);
-      return;
-    }
-    if (field === "end_date" && minAllowedDate && value < minAllowedDate) {
-      toast.error(`End date cannot be earlier than ${minAllowedDate} (${noticeDays} day(s) notice required).`);
-      return;
-    }
     setFormData((prev) => {
       const newData = { ...prev, [field]: value };
       if (field === "start_date" || field === "end_date") {
@@ -208,19 +244,15 @@ export function useLeaveOverviewForm({
     });
   };
 
-  const handleHalfDayToggle = (isHalf) => {
-    const newEnd = isHalf && !formData.useMultipleDates ? formData.start_date : formData.end_date;
-    const baseDays = formData.useMultipleDates
-      ? formData.selectedDates.length
-      : calculateDays(formData.start_date, newEnd);
-    setFormData((prev) => ({ ...prev, isHalfDay: isHalf, end_date: newEnd, total_days: isHalf ? baseDays * 0.5 : baseDays }));
+  const handleHalfDayToggle = () => {
+    setFormData((prev) => ({ ...prev, isHalfDay: false }));
   };
 
   const handleMultipleDatesToggle = (useMultiple) => {
     const baseDays = useMultiple
       ? formData.selectedDates.length
       : calculateDays(formData.start_date, formData.end_date);
-    setFormData((prev) => ({ ...prev, useMultipleDates: useMultiple, total_days: prev.isHalfDay ? baseDays * 0.5 : baseDays }));
+    setFormData((prev) => ({ ...prev, isHalfDay: false, useMultipleDates: useMultiple, total_days: baseDays }));
   };
 
   const updateSelectedDates = (newDates) => {
@@ -230,8 +262,9 @@ export function useLeaveOverviewForm({
     );
     setFormData((prev) => ({
       ...prev,
+      isHalfDay: false,
       selectedDates: newDates,
-      total_days: prev.isHalfDay ? workingDays * 0.5 : workingDays,
+      total_days: workingDays,
     }));
   };
 
@@ -312,6 +345,7 @@ export function useLeaveOverviewForm({
     formData.reason.trim() &&
     formData.total_days > 0 &&
     !exceedsBalance &&
+    !noticeViolationWarning &&
     (formData.useMultipleDates
       ? formData.selectedDates.length > 0
       : formData.start_date && formData.end_date) &&
@@ -411,6 +445,8 @@ export function useLeaveOverviewForm({
     hasNoticePeriod,
     noticeDays,
     minAllowedDate,
+    noticeViolationWarning,
+    asOfDate,
     applicantDeptName,
     selectableColleagues,
     isHandoverCompulsory,

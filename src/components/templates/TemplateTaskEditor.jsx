@@ -2,6 +2,7 @@ import React from "react";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -10,8 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { TASK_OWNER_ROLES } from "@/constants/onboardingTaskTypes";
+import CompanyLibraryAssetSelector from "./CompanyLibraryAssetSelector";
 import TaskInputFieldConfig from "./TaskInputFieldConfig";
 
 const FIELD_LABEL = "text-xs font-medium text-slate-700";
@@ -43,50 +43,57 @@ export default function TemplateTaskEditor({
         <form onSubmit={handleSubmit} className="flex flex-col h-full overflow-hidden">
           <DialogHeader className="px-6 py-4 border-b border-slate-100 bg-white shrink-0">
             <DialogTitle className="text-base font-semibold text-slate-900 font-heading">
-              {isEditing ? `Edit Task` : "Add Onboarding Task"}
+              {isEditing ? "Edit Task" : "Add Onboarding Task"}
             </DialogTitle>
+            <DialogDescription className="sr-only">
+              Configure onboarding task details, optional document template, and response field type.
+            </DialogDescription>
           </DialogHeader>
 
           <div className="p-6 overflow-y-auto space-y-5 bg-white flex-1">
-            {/* Title */}
-            <div className="space-y-1.5">
-              <Label htmlFor="task-title" className={FIELD_LABEL}>
-                Title <span className="text-rose-500">*</span>
-              </Label>
-              <Input
-                id="task-title"
-                placeholder="e.g. Upload Signed Offer Letter"
-                value={newTask.title}
-                onChange={(e) => onChange("title", e.target.value)}
-                required
-                className={CONTROL}
+            {/* Document Template selector at the top */}
+            <div className="p-3.5 bg-slate-50/70 rounded-xl border border-slate-200/80">
+              <CompanyLibraryAssetSelector
+                selectedAssetId={newTask.companyAssetId}
+                templateName={newTask.templateName}
+                templateUrl={newTask.templateUrl}
+                onSelectAsset={(asset) => {
+                  onChange("templateName", asset.name);
+                  onChange("templateUrl", asset.fileUrl);
+                  onChange("companyAssetId", asset.id);
+                  onChange("isUploadRequired", true);
+                }}
+                onClearAsset={() => {
+                  onChange("templateName", "");
+                  onChange("templateUrl", "");
+                  onChange("companyAssetId", null);
+                  onChange("isUploadRequired", false);
+                  onRemoveTemplate();
+                }}
+                isUploadingTemplate={isUploadingTemplate}
+                onTemplateUpload={onTemplateUpload}
               />
             </div>
 
-            {/* Owner & Due Days */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label className={FIELD_LABEL}>
-                  Owner <span className="text-rose-500">*</span>
+            {/* Title & Due Days */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="task-title" className={FIELD_LABEL}>
+                  Title <span className="text-rose-500">*</span>
                 </Label>
-                <Select
-                  value={newTask.assignedRole}
-                  onValueChange={(val) => onChange("assignedRole", val)}
-                >
-                  <SelectTrigger className={CONTROL}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="text-sm">
-                    <SelectItem value={TASK_OWNER_ROLES.EMPLOYEE}>Employee (New Hire)</SelectItem>
-                    <SelectItem value={TASK_OWNER_ROLES.MANAGER}>Manager / Team Lead</SelectItem>
-                    <SelectItem value={TASK_OWNER_ROLES.HR_ADMIN}>HR Administrator</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Input
+                  id="task-title"
+                  placeholder="e.g. Upload Signed Offer Letter"
+                  value={newTask.title}
+                  onChange={(e) => onChange("title", e.target.value)}
+                  required
+                  className={CONTROL}
+                />
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="task-due-offset" className={FIELD_LABEL}>
-                  Due (Days from Hire)
+                  Due (Days)
                 </Label>
                 <Input
                   id="task-due-offset"
@@ -115,14 +122,8 @@ export default function TemplateTaskEditor({
               />
             </div>
 
-            {/* Input Configuration */}
-            <TaskInputFieldConfig
-              task={newTask}
-              onChange={onChange}
-              isUploadingTemplate={isUploadingTemplate}
-              onTemplateUpload={onTemplateUpload}
-              onRemoveTemplate={onRemoveTemplate}
-            />
+            {/* Field Label / Field Type & Completion */}
+            <TaskInputFieldConfig task={newTask} onChange={onChange} />
           </div>
 
           <DialogFooter className="px-6 py-4 border-t border-slate-100 bg-white shrink-0 flex items-center justify-end gap-2.5">

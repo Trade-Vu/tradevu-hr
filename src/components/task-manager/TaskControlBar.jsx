@@ -1,151 +1,151 @@
 import React from "react";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, UserCheck, Filter, Kanban, FolderKanban } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Search, Users, ChevronDown, RotateCcw } from "lucide-react";
+
+const PILL_BASE =
+  "inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap";
+const PILL_INACTIVE =
+  "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300";
+const PILL_ACTIVE =
+  "border-blue-200 bg-blue-50 text-blue-800 hover:border-blue-300 hover:bg-blue-100";
 
 export default function TaskControlBar({
-  viewMode,
-  setViewMode,
   searchQuery,
   setSearchQuery,
-  onlyMyTasks,
-  setOnlyMyTasks,
-  selectedProjectId,
-  setSelectedProjectId,
-  selectedPriority,
-  setSelectedPriority,
-  mappedProjects = [],
-  allTasksCount = 0,
+  ownerScope,
+  setOwnerScope,
+  selectedOwner,
+  setSelectedOwner,
+  ownerOptions = [],
+  scopeCounts = { all: 0, mine: 0, team: 0 },
+  showTeamScope = false,
 }) {
-  const hasActiveFilters =
-    selectedProjectId !== "all" || selectedPriority !== "all" || searchQuery || onlyMyTasks;
+  const hasActiveFilters = Boolean(searchQuery || ownerScope !== "all" || selectedOwner !== "all");
+  const activeOwnerLabel =
+    selectedOwner === "all"
+      ? "All Owners"
+      : ownerOptions.find((o) => o.value === selectedOwner)?.label || selectedOwner;
+
+  const scopeTabs = [
+    { id: "all", label: "All", count: scopeCounts.all },
+    { id: "mine", label: "My Tasks", count: scopeCounts.mine },
+    ...(showTeamScope ? [{ id: "team", label: "Employee Tasks", count: scopeCounts.team }] : []),
+  ];
 
   return (
-    <div className="bg-white border border-slate-200/80 rounded-xl shadow-xs p-3 sm:p-4 space-y-3">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        {/* Left: View Tabs */}
-        <div className="flex items-center gap-1 bg-slate-100/90 p-1 rounded-lg border border-slate-200/60 w-fit">
-          <button
-            type="button"
-            onClick={() => setViewMode("kanban")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer ${
-              viewMode === "kanban"
-                ? "bg-white text-slate-900 shadow-2xs font-semibold"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <Kanban className="w-3.5 h-3.5" />
-            <span>Kanban Board</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("projects")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer ${
-              viewMode === "projects"
-                ? "bg-white text-slate-900 shadow-2xs font-semibold"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <FolderKanban className="w-3.5 h-3.5" />
-            <span>Projects ({mappedProjects.length})</span>
-          </button>
-        </div>
-
-        {/* Right: Search & "My Tasks" */}
-        <div className="flex items-center gap-2.5 flex-1 lg:max-w-md">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <Input
-              placeholder="Search tasks, deliverables, assignees..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-9 pl-9 pr-3 text-xs bg-slate-50 border-slate-200 rounded-lg focus:bg-white focus:ring-1 focus:ring-slate-900"
-            />
-          </div>
-
-          <Button
-            variant={onlyMyTasks ? "default" : "outline"}
-            size="sm"
-            onClick={() => setOnlyMyTasks(!onlyMyTasks)}
-            className={`h-9 px-3 text-xs font-semibold rounded-lg shrink-0 gap-1.5 cursor-pointer ${
-              onlyMyTasks
-                ? "bg-slate-900 text-white hover:bg-slate-800"
-                : "border-slate-200 text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            <UserCheck className="w-3.5 h-3.5" />
-            <span>My Tasks</span>
-          </Button>
-        </div>
+    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      {/* Left: Ownership Segmented Control (clarifies Manager vs Employee mix) */}
+      <div className="inline-flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/70 w-fit flex-wrap">
+        {scopeTabs.map((tab) => {
+          const isActive = ownerScope === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setOwnerScope(tab.id)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
+                isActive
+                  ? "bg-white text-slate-900 shadow-2xs font-semibold"
+                  : "text-slate-600 hover:text-slate-900 font-medium"
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={`px-1.5 py-0.2 rounded-full text-[10px] font-semibold tabular-nums ${
+                  isActive ? "bg-slate-100 text-slate-700" : "text-slate-500"
+                }`}
+              >
+                {tab.count}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Secondary Filter Rail */}
-      <div className="flex items-center gap-2.5 flex-wrap pt-2 border-t border-slate-100 text-xs">
-        <div className="flex items-center gap-1.5 text-slate-400 font-medium">
-          <Filter className="w-3.5 h-3.5" />
-          <span>Filters:</span>
-        </div>
+      {/* Right: Leave-Report Style Owner Dropdown Pill + Search + Reset */}
+      <div className="flex flex-wrap items-center gap-2">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className={`${PILL_BASE} ${selectedOwner !== "all" ? PILL_ACTIVE : PILL_INACTIVE}`}
+            >
+              <Users
+                className={`w-3.5 h-3.5 ${selectedOwner !== "all" ? "text-blue-700" : "text-slate-500"}`}
+              />
+              <span className="max-w-[160px] truncate">{activeOwnerLabel}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 ${selectedOwner !== "all" ? "text-blue-700" : "text-slate-400"}`}
+              />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-60 max-h-72 overflow-y-auto">
+            <DropdownMenuItem
+              onClick={() => setSelectedOwner("all")}
+              className={`flex items-center justify-between gap-2 cursor-pointer ${
+                selectedOwner === "all" ? "bg-blue-50/70 text-blue-800 font-medium" : ""
+              }`}
+            >
+              <span>All Owners</span>
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 tabular-nums">
+                {scopeCounts.all}
+              </span>
+            </DropdownMenuItem>
+            {ownerOptions.map((owner) => {
+              const isSelected = selectedOwner === owner.value;
+              return (
+                <DropdownMenuItem
+                  key={owner.value}
+                  onClick={() => setSelectedOwner(owner.value)}
+                  className={`flex items-center justify-between gap-2 cursor-pointer ${
+                    isSelected ? "bg-blue-50/70 text-blue-800 font-medium" : ""
+                  }`}
+                >
+                  <span className="truncate">{owner.label}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-semibold tabular-nums shrink-0 ${
+                      isSelected ? "bg-blue-100 text-blue-800" : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {owner.count}
+                  </span>
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
 
-        <div className="w-48 sm:w-56">
-          <Select value={selectedProjectId} onValueChange={setSelectedProjectId}>
-            <SelectTrigger className="h-8 text-xs bg-slate-50 border-slate-200 rounded-lg">
-              <SelectValue placeholder="All Workspaces / Projects" />
-            </SelectTrigger>
-            <SelectContent className="rounded-xl border-slate-200 shadow-lg max-h-72">
-              <SelectItem value="all" className="text-xs font-medium">
-                All Projects & Initiatives ({allTasksCount})
-              </SelectItem>
-              {mappedProjects.map((proj) => (
-                <SelectItem key={proj.id} value={proj.id} className="text-xs">
-                  {proj.project_name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="w-36">
-          <Select value={selectedPriority} onValueChange={setSelectedPriority}>
-            <SelectTrigger className="h-8 text-xs bg-slate-50 border-slate-200 rounded-lg">
-              <SelectValue placeholder="All Priorities" />
-            </SelectTrigger>
-            <SelectContent className="rounded-xl border-slate-200 shadow-lg">
-              <SelectItem value="all" className="text-xs font-medium">
-                All Priorities
-              </SelectItem>
-              <SelectItem value="urgent" className="text-xs text-red-600 font-semibold">
-                Urgent
-              </SelectItem>
-              <SelectItem value="high" className="text-xs text-amber-600 font-semibold">
-                High
-              </SelectItem>
-              <SelectItem value="medium" className="text-xs text-blue-600 font-medium">
-                Medium
-              </SelectItem>
-              <SelectItem value="low" className="text-xs text-slate-600 font-medium">
-                Low
-              </SelectItem>
-            </SelectContent>
-          </Select>
+        <div className="relative w-full sm:w-56">
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+          <Input
+            placeholder="Search tasks or people..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="h-9 pl-8 pr-3 text-xs bg-white border-slate-200 rounded-full focus-visible:ring-slate-900"
+          />
         </div>
 
         {hasActiveFilters && (
           <button
             type="button"
             onClick={() => {
-              setSelectedProjectId("all");
-              setSelectedPriority("all");
               setSearchQuery("");
-              setOnlyMyTasks(false);
+              setOwnerScope("all");
+              setSelectedOwner("all");
             }}
-            className="text-xs text-slate-500 hover:text-slate-900 underline font-medium ml-auto cursor-pointer"
+            className="inline-flex items-center gap-1 h-9 px-2.5 text-xs font-medium text-slate-500 hover:text-slate-900 cursor-pointer"
           >
-            Reset Filters
+            <RotateCcw className="w-3 h-3" />
+            <span>Reset</span>
           </button>
         )}
       </div>
     </div>
   );
 }
-

@@ -140,13 +140,35 @@ export function usePendingApprovalsData() {
 
   const { mutate: approveLeave, isPending: isApprovingLeave, variables: leaveAppVars } = useMutation({
     mutationFn: (variables) => approvalsApi.approveLeave(variables.id),
-    onSuccess: (res) => {
+    onSuccess: (res, variables) => {
       const updated = res?.data || res;
       if (updated?.status && isPendingLeaveStatus(updated.status)) {
         toast.success("Step approved — awaiting next approver in chain.");
       } else {
         toast.success("Leave approved!");
       }
+      queryClient.setQueryData(['pendingApprovals'], (old) => {
+        if (!old?.leaveRequests) return old;
+        const targetId = String(variables?.id || updated?.id || updated?._id || '');
+        const stillPending = updated?.status ? isPendingLeaveStatus(updated.status) : false;
+        return {
+          ...old,
+          leaveRequests: old.leaveRequests
+            .map((l) => {
+              const lid = String(l.id || l._id || '');
+              if (lid !== targetId) return l;
+              if (!stillPending) return null;
+              return {
+                ...l,
+                status: updated.status,
+                currentApprovalLevel: updated.currentApprovalLevel ?? l.currentApprovalLevel,
+                approvalHistory: updated.approvalHistory ?? l.approvalHistory,
+                approvers: updated.approvers ?? l.approvers,
+              };
+            })
+            .filter(Boolean),
+        };
+      });
       invalidate();
     },
     onError: handleError
@@ -154,8 +176,16 @@ export function usePendingApprovalsData() {
 
   const { mutate: rejectLeave, isPending: isRejectingLeave, variables: leaveRejVars } = useMutation({
     mutationFn: (variables) => approvalsApi.rejectLeave(variables.id, variables.reason),
-    onSuccess: () => {
+    onSuccess: (_res, variables) => {
       toast.success("Leave rejected!");
+      queryClient.setQueryData(['pendingApprovals'], (old) => {
+        if (!old?.leaveRequests) return old;
+        const targetId = String(variables?.id || '');
+        return {
+          ...old,
+          leaveRequests: old.leaveRequests.filter((l) => String(l.id || l._id || '') !== targetId),
+        };
+      });
       invalidate();
     },
     onError: handleError
@@ -341,7 +371,11 @@ export function usePendingApprovalsData() {
       return empId.fullName || empId.full_name;
     }
     const emp = data?.employees?.find(e => (e.id || e._id) === targetId);
-    return emp?.fullName || emp?.full_name || 'Unknown Employee';
+    if (emp?.fullName || emp?.full_name) {
+      return emp.fullName || emp.full_name;
+    }
+    const fromLeave = data?.leaveRequests?.find((l) => getRefId(l.employeeId) === targetId && l.employee?.fullName);
+    return fromLeave?.employee?.fullName || 'Unknown Employee';
   };
 
   const getEmployeeDept = (empId) => {

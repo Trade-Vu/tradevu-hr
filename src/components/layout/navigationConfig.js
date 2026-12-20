@@ -110,6 +110,7 @@ export function buildNavItems({
   totalApprovalsCount = 0,
   pendingLeaveCount = 0,
   pendingProfilesCount = 0,
+  pendingTasksCount = 0,
 }) {
   const baseItems = canSeeAdminViews
     ? [...ADMIN_NAVIGATION, SETTINGS_NAVIGATION]
@@ -117,15 +118,35 @@ export function buildNavItems({
 
   return baseItems.map((item) => {
     if (item.title === "Dashboard") {
-      const pendingCount = canSeeAdminViews ? totalApprovalsCount : 0;
+      const approvalCount = canSeeAdminViews ? totalApprovalsCount : pendingLeaveCount;
+      const parentCount = approvalCount + pendingTasksCount;
+      const shouldShowEmployeeApprovals =
+        !canSeeAdminViews && (userIsManager || pendingLeaveCount > 0 || totalApprovalsCount > 0);
+      const baseChildren = shouldShowEmployeeApprovals
+        ? [
+            item.children[0],
+            {
+              title: "Approvals",
+              url: PAGE_ROUTES.PENDING_APPROVALS,
+              icon: CheckCircle,
+              badge: pendingLeaveCount > 0 ? pendingLeaveCount : undefined,
+            },
+            ...item.children.slice(1),
+          ]
+        : item.children;
+
       return {
         ...item,
-        badge: pendingCount > 0 ? pendingCount : undefined,
-        children: item.children.map((child) =>
-          child.title === "Approvals"
-            ? { ...child, badge: pendingCount > 0 ? pendingCount : undefined }
-            : child
-        ),
+        badge: parentCount > 0 ? parentCount : undefined,
+        children: baseChildren.map((child) => {
+          if (child.title === "Approvals") {
+            return { ...child, badge: approvalCount > 0 ? approvalCount : undefined };
+          }
+          if (child.title === "Tasks" || child.title === "My Tasks") {
+            return { ...child, badge: pendingTasksCount > 0 ? pendingTasksCount : undefined };
+          }
+          return child;
+        }),
       };
     }
 

@@ -13,7 +13,7 @@ import { PAGE_ROUTES } from "@/constants/pageRoutes";
 import { useAuth } from "@/lib/AuthContext";
 import { toast } from "@/components/ui/use-toast";
 
-export default function OrganizationSetup({ asModal = false, onComplete }) {
+export default function OrganizationSetup({ asModal = false, onComplete, onCancel }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -108,16 +108,23 @@ export default function OrganizationSetup({ asModal = false, onComplete }) {
     }
   };
 
+  const isProfileEdit = Boolean(asModal && (orgData?.setupCompleted || (orgData?.industry && orgData?.companySize && orgData?.country)));
+
   const content = (
-    <Card className="max-w-2xl w-full shadow-2xl border-0 bg-white rounded-[2rem] overflow-hidden relative z-10">
-      <CardHeader className="border-b border-slate-100 p-6 sm:p-8 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-bl from-indigo-100 to-transparent rounded-full blur-3xl -mr-10 -mt-10 opacity-60"></div>
-        <div className="text-center relative z-10">
-            <div className="w-14 h-14 bg-gradient-to-br from-indigo-600 to-blue-600 rounded-[1rem] flex items-center justify-center mx-auto mb-4 shadow-xl shadow-indigo-600/20 transform hover:scale-105 transition-transform">
-              <Building2 className="w-7 h-7 text-white" />
+    <Card className="max-w-2xl w-full shadow-2xl border border-slate-200/80 bg-white rounded-2xl overflow-hidden relative">
+      <CardHeader className="border-b border-slate-100 p-6 sm:p-7 relative">
+        <div className="text-center relative">
+            <div className="w-12 h-12 bg-slate-900 rounded-xl flex items-center justify-center mx-auto mb-3 shadow-sm">
+              <Building2 className="w-6 h-6 text-white" />
             </div>
-            <CardTitle className="text-2xl sm:text-3xl font-extrabold mb-1.5 tracking-tight text-slate-900">Welcome to {orgData?.name || 'Tradevu HR'}! 🎉</CardTitle>
-            <p className="text-sm sm:text-base text-slate-500 font-medium">Let's set up your organization in just a few steps</p>
+            <CardTitle className="text-xl sm:text-2xl font-bold mb-1 tracking-tight text-slate-900">
+              {isProfileEdit ? `Company Profile — ${orgData?.name || 'Organization'}` : `Welcome to ${orgData?.name || 'Tradevu HR'}`}
+            </CardTitle>
+            <p className="text-xs sm:text-sm text-slate-500">
+              {isProfileEdit
+                ? 'Update your company industry, size, location, and contact details.'
+                : "Set up your organization details to complete your workspace profile."}
+            </p>
           </div>
         </CardHeader>
 
@@ -253,18 +260,23 @@ export default function OrganizationSetup({ asModal = false, onComplete }) {
                   </div>
                 )}
 
-                <div className="flex justify-between pt-8 border-t border-slate-100 mt-8">
+                <div className="flex justify-between gap-2 pt-6 border-t border-slate-100 mt-6">
+                  {onCancel && step === 1 && (
+                    <Button type="button" variant="outline" onClick={onCancel} className="h-10 px-5 rounded-xl text-xs font-semibold border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer">
+                      Cancel
+                    </Button>
+                  )}
                   {step > 1 && (
-                    <Button type="button" variant="outline" onClick={() => setStep(step - 1)} className="h-12 px-8 rounded-xl font-semibold border-slate-200 text-slate-700 hover:bg-slate-50">
+                    <Button type="button" variant="outline" onClick={() => setStep(step - 1)} className="h-10 px-5 rounded-xl text-xs font-semibold border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer">
                       Back
                     </Button>
                   )}
                   <Button 
                     type="submit" 
-                    className="ml-auto h-12 px-8 rounded-xl font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-lg shadow-slate-900/20"
+                    className="ml-auto h-10 px-6 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white cursor-pointer"
                     isLoading={updateOrganizationMutation.isPending}
                   >
-                    {step === 1 ? 'Continue to Details' : updateOrganizationMutation.isPending ? 'Creating...' : 'Complete Setup'}
+                    {step === 1 ? 'Continue to Details' : updateOrganizationMutation.isPending ? 'Saving...' : isProfileEdit ? 'Save Profile' : 'Complete Setup'}
                   </Button>
                 </div>
               </form>

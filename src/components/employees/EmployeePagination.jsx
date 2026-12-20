@@ -23,6 +23,7 @@ export default function EmployeePagination({
   onPageChange,
   onLimitChange,
   pageSizeOptions = [10, 25, 50, 100],
+  embedded = false,
 }) {
   const [jumpPage, setJumpPage] = useState('');
 
@@ -83,7 +84,13 @@ export default function EmployeePagination({
   const pageNumbers = getPageNumbers();
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 mt-6 bg-white border border-slate-200/80 rounded-2xl shadow-xs text-xs sm:text-sm">
+    <div
+      className={
+        embedded
+          ? "flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-3 border-t border-slate-100 bg-slate-50/40 text-xs sm:text-sm"
+          : "flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 text-xs sm:text-sm"
+      }
+    >
       {/* Left: Entries Counter & Page Size Selector */}
       <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-slate-500 w-full sm:w-auto justify-between sm:justify-start">
         <span>

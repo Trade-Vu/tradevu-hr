@@ -10,13 +10,15 @@ import { Button } from "@/components/ui/button";
 import { queryKeys } from "@/constants/queryKeys";
 import TemplateList from "../components/templates/TemplateList";
 import TemplateForm from "../components/templates/TemplateForm";
+import CreateTemplateModal from "../components/templates/CreateTemplateModal";
 
 export default function Templates() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const urlParams = new URLSearchParams(window.location.search);
   const action = urlParams.get('action');
-  const [showForm, setShowForm] = useState(action === 'add');
+  const [showCreateModal, setShowCreateModal] = useState(action === 'add');
+  const [showForm, setShowForm] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState(null);
 
   const { data: templates = [], isLoading } = useQuery({
@@ -40,6 +42,7 @@ export default function Templates() {
 
   const handleCancel = () => {
     setShowForm(false);
+    setShowCreateModal(false);
     setEditingTemplate(null);
     navigate(PAGE_ROUTES.TEMPLATES);
   };
@@ -51,7 +54,7 @@ export default function Templates() {
 
   const handleCreateNew = () => {
     setEditingTemplate(null);
-    setShowForm(true);
+    setShowCreateModal(true);
   };
 
   const createTemplateMutation = useMutation({
@@ -87,11 +90,18 @@ export default function Templates() {
       };
       return await onboardingApi.createTemplate(payload);
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
+      const created = res?.data || res;
       queryClient.invalidateQueries({ queryKey: queryKeys.templates.all });
       queryKeys.tasks.invalidateAll(queryClient);
-      toast.success("Onboarding template created successfully!");
-      handleCancel();
+      toast.success("Template created! Add tasks and equipment below.");
+      setShowCreateModal(false);
+      if (created && (created._id || created.id)) {
+        setEditingTemplate(created);
+        setShowForm(true);
+      } else {
+        handleCancel();
+      }
     },
     onError: (err) => {
       toast.error(err?.response?.data?.message || err?.message || "Failed to create template");
@@ -241,6 +251,15 @@ export default function Templates() {
           onEdit={handleEditTemplate}
         />
       )}
+
+      <CreateTemplateModal
+        open={showCreateModal}
+        onOpenChange={setShowCreateModal}
+        onSubmit={(data) => createTemplateMutation.mutate(data)}
+        isSubmitting={createTemplateMutation.isPending}
+        orgData={orgData}
+        departments={departments}
+      />
     </div>
   );
 }

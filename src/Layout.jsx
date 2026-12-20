@@ -3,7 +3,8 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { PAGE_ROUTES } from "@/constants/pageRoutes";
 import { useAuth } from "@/lib/AuthContext";
-import { approvalsApi } from "@/api";
+import { approvalsApi, onboardingApi } from "@/api";
+import { TASK_STATUSES, normalizeTaskStatus } from "@/constants/taskStatus";
 import { isAdmin, isSuperAdmin, isHrAdmin, hasAdminPrivileges, isManager } from "@/lib/roleUtils";
 import { usePendingApprovalsStream } from "@/hooks/usePendingApprovalsStream";
 import {
@@ -37,7 +38,7 @@ function LayoutInner({ children }) {
   const canSeeAdminViews = userIsSuperAdmin || (userIsAdmin && viewMode !== "EMPLOYEE");
   const homeRoute = canSeeAdminViews ? PAGE_ROUTES.HOME : PAGE_ROUTES.EMPLOYEE_SELF_SERVICE;
 
-  const pendingCountsStreamEnabled = Boolean(user?.organizationId && userHasPrivileges);
+  const pendingCountsStreamEnabled = Boolean(user?.organizationId);
   const { data: pendingData } = useQuery({
     queryKey: ["pendingApprovalsCount"],
     queryFn: () => approvalsApi.getPendingCounts(),
@@ -45,6 +46,47 @@ function LayoutInner({ children }) {
     refetchInterval: 60000,
   });
   usePendingApprovalsStream(pendingCountsStreamEnabled);
+
+  const { data: onboardingTasksCount = 0 } = useQuery({
+    queryKey: ["pendingOnboardingTasksCount", user?.id || user?._id, user?.role, canSeeAdminViews],
+    queryFn: async () => {
+      try {
+        const res = !canSeeAdminViews && !userIsManager
+          ? await onboardingApi.getMyTasks()
+          : await onboardingApi.getAllTasks();
+        const tasks = Array.isArray(res) ? res : res?.data?.data || res?.data || [];
+        const userEmail = String(user?.email || "").toLowerCase().trim();
+        const userEmpId = String(user?.employeeId?._id || user?.employeeId || "");
+
+        return tasks.filter((t) => {
+          const status = normalizeTaskStatus(t.status, Boolean(t.isCompleted));
+          if (status === TASK_STATUSES.DONE) return false;
+          const assignedRole = String(t.requiredRole || t.assignedRole || "EMPLOYEE").toUpperCase();
+          const taskEmpEmail = String(t.employeeId?.email || "").toLowerCase().trim();
+          const taskEmpId = String(t.employeeId?._id || t.employeeId || "");
+          const isSelfTask =
+            (userEmail && taskEmpEmail === userEmail) || (userEmpId && taskEmpId === userEmpId);
+
+          if (canSeeAdminViews) {
+            return (
+              isSelfTask ||
+              assignedRole === "HR_ADMIN" ||
+              status === TASK_STATUSES.REVIEW ||
+              (userIsManager && assignedRole === "MANAGER")
+            );
+          }
+          if (userIsManager) {
+            return assignedRole === "MANAGER" || (assignedRole === "EMPLOYEE" && isSelfTask);
+          }
+          return assignedRole === "EMPLOYEE" && (isSelfTask || !taskEmpId);
+        }).length;
+      } catch {
+        return 0;
+      }
+    },
+    enabled: Boolean(user?.organizationId),
+    refetchInterval: 60000,
+  });
 
   const navItems = useMemo(
     () =>
@@ -54,6 +96,7 @@ function LayoutInner({ children }) {
         totalApprovalsCount: pendingData?.totalApprovalsCount || 0,
         pendingLeaveCount: pendingData?.pendingLeaveCount || 0,
         pendingProfilesCount: pendingData?.pendingProfilesCount || 0,
+        pendingTasksCount: onboardingTasksCount,
       }),
     [
       canSeeAdminViews,
@@ -61,6 +104,7 @@ function LayoutInner({ children }) {
       pendingData?.totalApprovalsCount,
       pendingData?.pendingLeaveCount,
       pendingData?.pendingProfilesCount,
+      onboardingTasksCount,
     ]
   );
 

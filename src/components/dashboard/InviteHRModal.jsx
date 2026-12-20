@@ -5,8 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { employeesApi, usersApi } from '@/api';
-import { toast } from '@/components/ui/use-toast';
-import { Mail, User, Briefcase, Loader2, Send } from 'lucide-react';
+import { toast } from 'sonner';
+import { AlertCircle, Mail, User, Briefcase, Loader2, Send } from 'lucide-react';
 
 export default function InviteHRModal({
   open,
@@ -20,6 +20,7 @@ export default function InviteHRModal({
   const [email, setEmail] = useState(initialEmail);
   const [fullName, setFullName] = useState(defaultFullName);
   const [jobTitle, setJobTitle] = useState(defaultJobTitle || (isResend ? '' : 'Head of People'));
+  const [errorMessage, setErrorMessage] = useState('');
   const queryClient = useQueryClient();
 
   const { data: usersData } = useQuery({
@@ -35,6 +36,7 @@ export default function InviteHRModal({
       setEmail(initialEmail || '');
       setFullName(defaultFullName || '');
       setJobTitle(defaultJobTitle || (isResend ? '' : 'Head of People'));
+      setErrorMessage('');
     }
   }, [open, initialEmail, defaultFullName, defaultJobTitle, isResend]);
 
@@ -46,25 +48,24 @@ export default function InviteHRModal({
       queryClient.invalidateQueries({ queryKey: ['employees'] });
       queryClient.invalidateQueries({ queryKey: ['users'] });
       queryClient.invalidateQueries({ queryKey: ['departments'] });
-      toast({
-        title: isResend ? "Invite Resent!" : "Invite Sent!",
-        description: isResend
+      toast.success(
+        isResend
           ? `A fresh activation link has been sent to ${email}.`
-          : `Invitation sent to ${email} as HR Administrator.`,
-      });
+          : `Invitation sent to ${email} as HR Administrator.`
+      );
       setEmail('');
       setFullName('');
       setJobTitle('');
+      setErrorMessage('');
       onOpenChange(false);
       if (onSuccess) onSuccess();
     },
     onError: (error) => {
       console.error(error);
-      toast({
-        variant: "destructive",
-        title: isResend ? "Failed to resend invite" : "Failed to send invite",
-        description: error.response?.data?.message || error.message || "Something went wrong",
-      });
+      const rawMessage = error?.response?.data?.message || error?.message || "Something went wrong";
+      const message = Array.isArray(rawMessage) ? rawMessage.join(', ') : String(rawMessage);
+      setErrorMessage(message);
+      toast.error(message);
     }
   });
 
@@ -77,14 +78,13 @@ export default function InviteHRModal({
       (u) => u.email?.toLowerCase() === cleanEmail && u.isActive
     );
     if (existingActiveUser) {
-      toast({
-        variant: "destructive",
-        title: isResend ? "Cannot resend invite" : "Cannot send invite",
-        description: "This user is already active on the platform and cannot be invited or reinvited.",
-      });
+      const message = "This user is already active on the platform and cannot be invited or reinvited.";
+      setErrorMessage(message);
+      toast.error(message);
       return;
     }
 
+    setErrorMessage('');
     inviteMutation.mutate({
       email: cleanEmail,
       role: 'HR_ADMIN',
@@ -109,6 +109,12 @@ export default function InviteHRModal({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
+          {errorMessage && (
+            <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-500" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="hr-fullname">Full Name (Optional)</Label>
             <div className="relative">

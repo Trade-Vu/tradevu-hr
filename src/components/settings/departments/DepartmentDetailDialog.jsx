@@ -1,0 +1,285 @@
+import React, { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Briefcase, Building, Trash2, Users } from "lucide-react";
+import { isDefaultHrDepartment } from "./DepartmentCard";
+import DepartmentHrAdminsPanel from "./DepartmentHrAdminsPanel";
+
+export default function DepartmentDetailDialog({
+  selectedDept,
+  onClose,
+  employees,
+  hrAdminsList,
+  currentUserRole,
+  updateDeptMutation,
+  updateCapacityMutation,
+  deletePending,
+  onDeleteRequest,
+  onOpenInviteHR,
+  onResendHRInvite,
+  onNavigateEmployee,
+}) {
+  const [capacityDraft, setCapacityDraft] = useState("");
+  const isAdminRole = currentUserRole === "SUPER_ADMIN" || currentUserRole === "HR_ADMIN";
+  const isDefaultDept = isDefaultHrDepartment(selectedDept);
+
+  useEffect(() => {
+    setCapacityDraft(selectedDept?.maxConcurrentLeave ?? "");
+  }, [selectedDept?.id]);
+
+  return (
+    <Dialog open={Boolean(selectedDept)} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-5xl w-[95vw] max-h-[90vh] overflow-y-auto p-0 border-0 rounded-xl overflow-hidden gap-0 bg-white">
+        {selectedDept && (
+          <>
+            {/* Header Banner */}
+            <div className="relative p-6 text-white bg-gradient-to-r from-indigo-600 to-violet-600 md:p-8">
+              <div className="absolute top-0 right-0 p-8 pointer-events-none opacity-10">
+                <Building className="w-32 h-32" />
+              </div>
+              <div className="relative z-10">
+                <h2 className="flex items-center gap-3 text-3xl font-bold">
+                  {selectedDept.name}
+                  {selectedDept.status === "APPROVED" && (
+                    <Badge className="text-xs font-medium text-white border-none shadow-none bg-white/20 hover:bg-white/30">
+                      Approved
+                    </Badge>
+                  )}
+                  {selectedDept.status === "PENDING" && (
+                    <Badge className="text-xs font-medium text-white border-none shadow-none bg-white/20 hover:bg-white/30">
+                      Pending
+                    </Badge>
+                  )}
+                </h2>
+                <p className="flex items-center gap-2 mt-2 font-medium text-indigo-100 opacity-90">
+                  <Building className="w-4 h-4" /> Department Code: {selectedDept.code || "N/A"}
+                </p>
+              </div>
+            </div>
+
+            {/* Content Body */}
+            <div className="flex flex-col md:flex-row">
+              {/* Left Sidebar (Info) */}
+              <div className="w-full p-6 border-r md:w-1/3 bg-slate-50/50 md:p-8 border-slate-100">
+                <h3 className="mb-6 text-xs font-bold tracking-wider uppercase text-slate-400">Details</h3>
+                <div className="space-y-6">
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500 mb-1.5">Department Name</p>
+                    <p className="text-sm font-medium text-slate-900">{selectedDept.name}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500 mb-1.5">Department Code</p>
+                    <p className="text-sm font-medium text-slate-900">{selectedDept.code || "Not set"}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500 mb-1.5">Total Headcount</p>
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center justify-center w-8 h-8 text-indigo-600 bg-indigo-100 rounded-full">
+                        <Users className="w-4 h-4" />
+                      </div>
+                      <p className="text-sm font-semibold text-slate-900">
+                        {selectedDept.employees?.length || 0} Employees
+                      </p>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500 mb-1.5">Leave Capacity</p>
+                    {isAdminRole ? (
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="number"
+                          min="0"
+                          placeholder="No limit"
+                          value={capacityDraft}
+                          onChange={(e) => setCapacityDraft(e.target.value)}
+                          className="w-24 bg-white"
+                        />
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={updateCapacityMutation.isPending}
+                          onClick={() =>
+                            updateCapacityMutation.mutate({
+                              id: selectedDept.id,
+                              maxConcurrentLeave: capacityDraft === "" ? null : Number(capacityDraft),
+                            })
+                          }
+                        >
+                          Save
+                        </Button>
+                      </div>
+                    ) : (
+                      <p className="text-sm font-medium text-slate-900">
+                        {selectedDept.maxConcurrentLeave
+                          ? `${selectedDept.maxConcurrentLeave} people max`
+                          : "No limit set"}
+                      </p>
+                    )}
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+                      Max employees who can be off on the same day before the Annual Leave Planner flags a conflict.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Department Head Assignment */}
+                <div className="pt-8 mt-8 border-t border-slate-200/60">
+                  <p className="mb-4 text-xs font-bold tracking-wider uppercase text-slate-400">
+                    Department Head
+                  </p>
+                  {isAdminRole ? (
+                    <div className="space-y-2">
+                      <Select
+                        value={selectedDept.headEmployeeId || "none"}
+                        onValueChange={(val) =>
+                          updateDeptMutation.mutate({ id: selectedDept.id, headEmployeeId: val })
+                        }
+                      >
+                        <SelectTrigger className="w-full bg-white border-slate-200">
+                          <SelectValue placeholder="Assign Head" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">No Department Head</SelectItem>
+                          {employees.map((emp) => (
+                            <SelectItem key={emp.id} value={emp.id}>
+                              {emp.fullName}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                        The department head has access to approve workflows and manage team settings.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-3 p-3 bg-white border rounded-lg shadow-sm border-slate-100">
+                      {selectedDept.headEmployeeId ? (
+                        <>
+                          <div className="flex items-center justify-center w-10 h-10 text-sm font-bold text-indigo-700 bg-indigo-100 rounded-full">
+                            {employees
+                              .find((e) => e.id === selectedDept.headEmployeeId)
+                              ?.fullName.substring(0, 2)
+                              .toUpperCase() || "DH"}
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-slate-900">
+                              {employees.find((e) => e.id === selectedDept.headEmployeeId)?.fullName}
+                            </p>
+                            <Badge className="bg-indigo-50 text-indigo-700 border-none px-1.5 py-0 text-[10px] uppercase font-bold tracking-wider mt-0.5">
+                              Head
+                            </Badge>
+                          </div>
+                        </>
+                      ) : (
+                        <p className="px-2 text-sm italic font-medium text-slate-500">No head assigned</p>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Danger Zone */}
+                {!isDefaultDept && isAdminRole && (
+                  <div className="pt-6 mt-6 border-t border-slate-200/60">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full font-medium text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 hover:border-red-300 transition-colors"
+                      onClick={() => onDeleteRequest(selectedDept)}
+                      disabled={deletePending}
+                    >
+                      <Trash2 className="w-4 h-4 mr-2" />
+                      Delete Department
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {/* Right Main Content */}
+              <div className="w-full p-6 bg-white md:w-2/3 md:p-8">
+                {isDefaultDept && (
+                  <DepartmentHrAdminsPanel
+                    hrAdminsList={hrAdminsList}
+                    currentUserRole={currentUserRole}
+                    onOpenInviteHR={onOpenInviteHR}
+                    onResendHRInvite={onResendHRInvite}
+                    onViewProfile={onNavigateEmployee}
+                  />
+                )}
+
+                <div className="flex items-center justify-between mb-6">
+                  <h3 className="text-lg font-bold text-slate-800">
+                    {isDefaultDept ? "Department Employees" : "Team Members"}
+                  </h3>
+                  <Badge variant="outline" className="font-medium text-slate-500 bg-slate-50">
+                    {selectedDept.employees?.length || 0} Total
+                  </Badge>
+                </div>
+
+                {selectedDept.employees?.length > 0 ? (
+                  <div className="space-y-3 overflow-y-auto h-[450px]">
+                    {selectedDept.employees.map((emp) => {
+                      const initials = emp.fullName
+                        .split(" ")
+                        .map((n) => n[0])
+                        .join("")
+                        .substring(0, 2)
+                        .toUpperCase();
+                      const isHead = emp.id === selectedDept.headEmployeeId;
+                      return (
+                        <div
+                          key={emp.id}
+                          onClick={() => onNavigateEmployee(emp.id)}
+                          className={`group flex items-center justify-between p-4 rounded-xl border transition-all cursor-pointer hover:shadow-sm ${
+                            isHead
+                              ? "border-indigo-200 bg-indigo-50/30"
+                              : "border-slate-100 bg-white hover:border-slate-200 hover:bg-slate-50/50"
+                          }`}
+                        >
+                          <div className="flex items-center gap-4">
+                            <div className="flex items-center justify-center w-10 h-10 text-sm font-bold text-indigo-700 rounded-full shadow-inner bg-gradient-to-br from-indigo-100 to-violet-100">
+                              {initials}
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                                {emp.fullName}
+                                {isHead && (
+                                  <Badge className="bg-indigo-100 text-indigo-700 hover:bg-indigo-200 border-none px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider h-5">
+                                    Head
+                                  </Badge>
+                                )}
+                              </div>
+                              <div className="text-xs font-medium text-slate-500 flex items-center gap-1.5 mt-1">
+                                <Briefcase className="w-3.5 h-3.5 opacity-70" /> {emp.jobTitle}
+                              </div>
+                            </div>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="font-medium text-indigo-600 transition-opacity opacity-0 group-hover:opacity-100 hover:bg-indigo-50 hover:text-indigo-700"
+                          >
+                            View Profile
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="py-16 text-center border-2 border-dashed border-slate-100 rounded-2xl bg-slate-50/50">
+                    <div className="flex items-center justify-center mx-auto mb-4 bg-white rounded-full shadow-sm w-14 h-14">
+                      <Users className="w-6 h-6 text-slate-400" />
+                    </div>
+                    <h3 className="text-sm font-bold text-slate-700">No team members</h3>
+                    <p className="mt-1 text-sm text-slate-500">This department has no employees yet.</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

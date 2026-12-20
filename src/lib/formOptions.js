@@ -24,10 +24,10 @@ export const DEFAULT_EMPLOYEE_CLASSES = [
 ];
 
 export const normalizeEmploymentType = (employmentType) => {
-  const value = String(employmentType?.value || employmentType || '').toUpperCase();
+  const value = String(employmentType?.value || employmentType?.name || employmentType || '').toUpperCase();
   return {
     value,
-    label: toTitleCase(value),
+    label: employmentType?.label || toTitleCase(value),
   };
 };
 

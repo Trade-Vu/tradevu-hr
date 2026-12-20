@@ -1,18 +1,25 @@
-import React from "react";
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { format, isWeekend } from "date-fns";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Loader2, AlertTriangle, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Loader2, AlertTriangle, ChevronLeft, ChevronRight, X, Info, Send } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { formatLeaveStatus, getLeaveStatusBadgeClass } from "@/lib/leaveStatus";
 import { useLeaveHeatmapPlanner } from "./planner/useLeaveHeatmapPlanner";
 import LeavePlannerLegend from "./planner/LeavePlannerLegend";
 
 export default function LeaveHeatmapCalendar({ year, onYearChange }) {
+  const navigate = useNavigate();
   const selectedYear = year || new Date().getFullYear();
   const vm = useLeaveHeatmapPlanner(selectedYear);
+  const [confirmResubmitOpen, setConfirmResubmitOpen] = useState(false);
 
   const getCellClasses = (day) => {
     if (!day) return "bg-transparent";
@@ -42,7 +49,7 @@ export default function LeaveHeatmapCalendar({ year, onYearChange }) {
     if (count === 0) return "bg-white text-slate-700 border border-slate-200/80" + capacityRing;
 
     const details = vm.teamDateData.details[dateStr] || [];
-    const hasApproved = details.some((d) => d.type === "Approved");
+    const hasApproved = details.some((d) => d.type === "Approved Leave" || d.type === "Approved");
     if (hasApproved) {
       if (count === 1) return "bg-indigo-400 text-white font-medium border border-indigo-500" + capacityRing;
       if (count === 2) return "bg-indigo-600 text-white font-medium border border-indigo-700 shadow-xs" + capacityRing;
@@ -171,10 +178,16 @@ export default function LeaveHeatmapCalendar({ year, onYearChange }) {
           {vm.viewMode === "personal" && !vm.isSuperAdminUser && (
             <Button
               size="sm"
-              onClick={vm.submitPlan}
+              onClick={() => {
+                if (vm.myPlan?.status === "APPROVED" && vm.hasPlanChanges) {
+                  setConfirmResubmitOpen(true);
+                } else {
+                  vm.submitPlan();
+                }
+              }}
               disabled={
                 vm.isSubmitting ||
-                vm.myPlan?.status === "APPROVED" ||
+                (vm.myPlan?.status === "APPROVED" && !vm.hasPlanChanges) ||
                 vm.selectedDates.length === 0 ||
                 (vm.availableAnnualDays !== null && vm.selectedDates.length > vm.availableAnnualDays)
               }
@@ -183,7 +196,9 @@ export default function LeaveHeatmapCalendar({ year, onYearChange }) {
               {vm.isSubmitting
                 ? "Submitting..."
                 : vm.myPlan?.status === "APPROVED"
-                ? "Plan Approved"
+                ? vm.hasPlanChanges
+                  ? "Update & Resubmit"
+                  : "Plan Approved"
                 : "Submit Plan"}
             </Button>
           )}
@@ -205,6 +220,34 @@ export default function LeaveHeatmapCalendar({ year, onYearChange }) {
           <div className="flex flex-col space-y-5">
             {vm.viewMode === "personal" && (
               <>
+                {/* Policy Forecast Notice */}
+                <div className="flex items-start gap-2.5 p-3 rounded-xl bg-blue-50/70 border border-blue-200/80 text-xs text-blue-900">
+                  <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5">
+                    <p className="font-medium">
+                      Leave Planning is a schedule forecast only and does not deduct from your actual leave balance.
+                    </p>
+                    <p className="text-blue-700">
+                      When it is time to take leave, you must submit a formal Leave Request
+                      {vm.annualNoticeDays > 0
+                        ? ` at least ${vm.annualNoticeDays} day(s) in advance per company policy.`
+                        : " per company policy."}
+                      {vm.myPlan?.status === "APPROVED" && !vm.hasPlanChanges
+                        ? " Click any date on the calendar to modify and resubmit your plan."
+                        : ""}
+                    </p>
+                  </div>
+                </div>
+
+                {vm.isPreConfirmation && (
+                  <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    <span>
+                      Annual leave planning becomes available once your employment is confirmed.
+                    </span>
+                  </div>
+                )}
+
                 {/* Allowance Summary */}
                 <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div className="flex flex-wrap items-center gap-2">
@@ -214,13 +257,16 @@ export default function LeaveHeatmapCalendar({ year, onYearChange }) {
                       {vm.availableAnnualDays !== null && (
                         <span className="text-slate-500 font-normal"> / {vm.availableAnnualDays} days</span>
                       )}
+                      {vm.isConfirmationYear && !vm.isPreConfirmation && (
+                        <span className="text-indigo-600 font-normal"> (prorated · {vm.confirmedMonthsInYear}/12 mos)</span>
+                      )}
                       {vm.plannableLeaveTypeName && (
                         <span className="text-slate-400 font-normal"> · {vm.plannableLeaveTypeName}</span>
                       )}
                     </span>
                     {vm.availableAnnualDays === 0 || vm.availableAnnualDays === null ? (
                       <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
-                        No plannable leave allowance
+                        {vm.isPreConfirmation ? "Pending confirmation" : "No plannable leave allowance"}
                       </span>
                     ) : (
                       <span
@@ -244,7 +290,7 @@ export default function LeaveHeatmapCalendar({ year, onYearChange }) {
                 </div>
 
                 {/* Add Date Range Bar */}
-                {!vm.isSuperAdminUser && vm.myPlan?.status !== "APPROVED" && (
+                {!vm.isSuperAdminUser && (!vm.isPreConfirmation || (vm.availableAnnualDays ?? 0) > 0) && (
                   <div className="flex flex-wrap items-center gap-2.5 p-3 border rounded-xl bg-slate-50/70 border-slate-200/80">
                     <span className="text-xs font-medium text-slate-700">Add Range:</span>
                     <Input
@@ -279,19 +325,51 @@ export default function LeaveHeatmapCalendar({ year, onYearChange }) {
 
                 {/* Planned Ranges Pills */}
                 {vm.plannedRanges.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {vm.plannedRanges.map((r, idx) => (
-                      <span
-                        key={idx}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200"
-                      >
-                        <span>
-                          {r.start === r.end
-                            ? format(new Date(`${r.start}T00:00:00`), "MMM d")
-                            : `${format(new Date(`${r.start}T00:00:00`), "MMM d")} – ${format(new Date(`${r.end}T00:00:00`), "MMM d")}`}
-                          {" "}({r.dates.length}d)
-                        </span>
-                        {vm.myPlan?.status !== "APPROVED" && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {vm.plannedRanges.map((r, idx) => {
+                      const reqStatus =
+                        vm.myPlan?.status === "APPROVED" && !vm.hasPlanChanges
+                          ? vm.getRangeRequestStatus(r)
+                          : null;
+                      return (
+                        <span
+                          key={idx}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200"
+                        >
+                          <span>
+                            {r.start === r.end
+                              ? format(new Date(`${r.start}T00:00:00`), "MMM d")
+                              : `${format(new Date(`${r.start}T00:00:00`), "MMM d")} – ${format(new Date(`${r.end}T00:00:00`), "MMM d")}`}
+                            {" "}({r.dates.length}d)
+                          </span>
+                          {reqStatus === "APPROVED" && (
+                            <span className="px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-700 text-[10px] font-semibold">
+                              Leave Approved
+                            </span>
+                          )}
+                          {reqStatus === "PENDING" && (
+                            <span className="px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold">
+                              Requested
+                            </span>
+                          )}
+                          {reqStatus === "NOT_REQUESTED" && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const params = new URLSearchParams({
+                                  tab: "overview",
+                                  requestStart: r.start,
+                                  requestEnd: r.end,
+                                  ...(vm.annualLeaveTypeId ? { leaveTypeId: vm.annualLeaveTypeId } : {}),
+                                });
+                                navigate(`/leavemanagement?${params.toString()}`);
+                              }}
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white text-slate-700 hover:text-indigo-700 border border-slate-200 text-[10px] font-semibold cursor-pointer"
+                            >
+                              <Send className="w-2.5 h-2.5" />
+                              Request Leave
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => vm.removeRange(r.dates)}
@@ -300,9 +378,9 @@ export default function LeaveHeatmapCalendar({ year, onYearChange }) {
                           >
                             <X className="w-3 h-3" />
                           </button>
-                        )}
-                      </span>
-                    ))}
+                        </span>
+                      );
+                    })}
                   </div>
                 )}
               </>
@@ -348,6 +426,28 @@ export default function LeaveHeatmapCalendar({ year, onYearChange }) {
           </div>
         )}
       </CardContent>
+
+      <AlertDialog open={confirmResubmitOpen} onOpenChange={setConfirmResubmitOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Update and resubmit approved leave plan?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Modifying an already-approved annual leave plan will reset its status to Pending Review so your manager or HR can re-approve the updated schedule.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setConfirmResubmitOpen(false);
+                vm.submitPlan();
+              }}
+            >
+              Update & Resubmit
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

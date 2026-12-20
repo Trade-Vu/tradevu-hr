@@ -11,12 +11,25 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import ApprovalStepsEditor from '@/components/approvals/ApprovalStepsEditor';
 import LeaveQuotaExceptionsEditor from './LeaveQuotaExceptionsEditor';
 import LeaveTargetingSection from './LeaveTargetingSection';
 import LeaveDocumentRequirementSection from './LeaveDocumentRequirementSection';
 import { DEFAULT_LEAVE_APPROVAL_STEPS } from '@/lib/approvalSteps';
+
+function ToggleRow({ id, label, hint, checked, onCheckedChange }) {
+  return (
+    <div className="flex items-center justify-between gap-4 px-3.5 py-3">
+      <div className="space-y-0.5 min-w-0">
+        <Label htmlFor={id} className="text-sm font-medium text-slate-800 cursor-pointer">
+          {label}
+        </Label>
+        {hint && <p className="text-xs text-slate-400">{hint}</p>}
+      </div>
+      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
+    </div>
+  );
+}
 
 export default function LeaveTypeForm({
   isOpen,
@@ -32,75 +45,83 @@ export default function LeaveTypeForm({
   employeeClassOptions = [],
   employees = [],
 }) {
+  const approvalMode = formData.approvalMode || 'default';
+
+  const handleApprovalModeChange = (nextMode) => {
+    setFormData((prev) => ({
+      ...prev,
+      approvalMode: nextMode,
+      approvalSteps:
+        nextMode === 'custom'
+          ? prev.approvalSteps && prev.approvalSteps.length > 0
+            ? prev.approvalSteps
+            : DEFAULT_LEAVE_APPROVAL_STEPS
+          : [],
+    }));
+  };
+
   return (
     <Sheet open={isOpen} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="w-full sm:max-w-2xl p-0 flex flex-col h-full bg-white shadow-2xl overflow-hidden"
+        className="w-full sm:max-w-xl p-0 flex flex-col h-full bg-white shadow-2xl overflow-hidden"
       >
-        <SheetHeader className="px-6 pt-6 pb-4 border-b border-slate-100 bg-slate-50/50 shrink-0 text-left">
-          <SheetTitle className="text-xl font-bold text-slate-900">
-            {editingId ? 'Edit Leave Type' : 'Add New Leave Type'}
+        <SheetHeader className="px-6 pt-6 pb-4 border-b border-slate-100 bg-white shrink-0 text-left">
+          <SheetTitle className="text-lg font-semibold text-slate-900">
+            {editingId ? 'Edit Leave Type' : 'New Leave Type'}
           </SheetTitle>
-          <SheetDescription className="text-slate-500 text-xs">
-            {editingId
-              ? 'Update leave configuration, quotas, rules, and approval flow.'
-              : 'Configure a new leave category, rules, approval flow, and tiered quota exceptions.'}
+          <SheetDescription className="sr-only">
+            Configure leave category details, quota rules, and approval workflow.
           </SheetDescription>
         </SheetHeader>
 
         <form id="leave-type-form" onSubmit={onSubmit} className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-          {/* Basic Info: Name, Code, Days */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="leave-name" className="text-sm font-medium text-slate-700">
-                Name (e.g. Annual, Sick) *
-              </Label>
-              <Input
-                id="leave-name"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="Annual Leave"
-                required
-                className="bg-white"
-              />
+          {/* Basics & Quota */}
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div className="space-y-1.5 sm:col-span-6">
+                <Label htmlFor="leave-name" className="text-xs font-medium text-slate-600">
+                  Name *
+                </Label>
+                <Input
+                  id="leave-name"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  placeholder="Annual Leave"
+                  required
+                  className="h-9 bg-white"
+                />
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-3">
+                <Label htmlFor="leave-code" className="text-xs font-medium text-slate-600">
+                  Code
+                </Label>
+                <Input
+                  id="leave-code"
+                  value={formData.code}
+                  onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                  placeholder="annual"
+                  className="h-9 bg-white"
+                />
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-3">
+                <Label htmlFor="leave-days" className="text-xs font-medium text-slate-600">
+                  Days / yr *
+                </Label>
+                <Input
+                  id="leave-days"
+                  type="number"
+                  min="0"
+                  value={formData.daysPerYear}
+                  onChange={(e) => setFormData({ ...formData, daysPerYear: e.target.value })}
+                  className="h-9 bg-white tabular-nums"
+                  required
+                />
+              </div>
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="leave-code" className="text-sm font-medium text-slate-700">
-                Leave Code
-              </Label>
-              <Input
-                id="leave-code"
-                value={formData.code}
-                onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                placeholder="e.g. annual"
-                className="bg-white"
-              />
-            </div>
-          </div>
-
-          {/* Quota & Exceptions Section */}
-          <div className="space-y-3 p-4 rounded-xl border border-slate-200/80 bg-white">
-            <div className="max-w-xs space-y-1.5">
-              <Label htmlFor="leave-days" className="text-sm font-semibold text-slate-800">
-                Default Days Per Year *
-              </Label>
-              <Input
-                id="leave-days"
-                type="number"
-                min="0"
-                value={formData.daysPerYear}
-                onChange={(e) => setFormData({ ...formData, daysPerYear: e.target.value })}
-                className="bg-white"
-                required
-              />
-              <p className="text-xs text-slate-400">
-                Baseline annual days given to employees without a specific exception.
-              </p>
-            </div>
-
-            {/* Exceptions Builder: Class, Type, or Individual */}
             <LeaveQuotaExceptionsEditor
               exceptions={formData.daysExceptions || []}
               onChange={(daysExceptions) => setFormData((prev) => ({ ...prev, daysExceptions }))}
@@ -111,206 +132,211 @@ export default function LeaveTypeForm({
             />
           </div>
 
-          {/* Target Gender Section */}
-          <LeaveTargetingSection
-            formData={formData}
-            setFormData={setFormData}
-          />
-
-          {/* Toggles Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 border rounded-lg border-slate-200/80 bg-slate-50/50">
-            <div className="flex items-center justify-between sm:flex-col sm:items-start gap-2">
-              <Label htmlFor="is-paid" className="text-sm font-medium text-slate-700 cursor-pointer">
-                Paid Leave
-              </Label>
-              <Switch
+          {/* Section 1 — Entitlement */}
+          <div className="space-y-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-0.5">
+              Entitlement
+            </p>
+            <div className="rounded-xl border border-slate-200/80 bg-white divide-y divide-slate-100">
+              <ToggleRow
                 id="is-paid"
-                checked={formData.isPaid}
-                onCheckedChange={(c) => setFormData({ ...formData, isPaid: c })}
+                label="Paid leave"
+                checked={Boolean(formData.isPaid)}
+                onCheckedChange={(checked) => setFormData({ ...formData, isPaid: checked })}
               />
-            </div>
-
-            <div className="flex items-center justify-between sm:flex-col sm:items-start gap-2">
-              <Label htmlFor="allow-half-day" className="text-sm font-medium text-slate-700 cursor-pointer">
-                Allow Half-Day
-              </Label>
-              <Switch
-                id="allow-half-day"
-                checked={formData.allowHalfDay}
-                onCheckedChange={(c) => setFormData({ ...formData, allowHalfDay: c })}
-              />
-            </div>
-
-            <div className="flex items-center justify-between sm:flex-col sm:items-start gap-2">
-              <Label htmlFor="requires-approval" className="text-sm font-medium text-slate-700 cursor-pointer">
-                Requires Approval
-              </Label>
-              <Switch
-                id="requires-approval"
-                checked={formData.requiresApproval}
-                onCheckedChange={(c) => setFormData({ ...formData, requiresApproval: c })}
-              />
-            </div>
-          </div>
-
-          {/* Notice Period Configuration */}
-          <div className="p-3.5 space-y-3 border rounded-lg border-slate-200/80 bg-slate-50/50">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label htmlFor="has-notice-period" className="text-sm font-medium text-slate-800 cursor-pointer">
-                  Advance Notice Requirement
-                </Label>
-                <p className="text-xs text-slate-500">
-                  Require employees to apply in advance before leave begins.
-                </p>
-              </div>
-              <Switch
-                id="has-notice-period"
-                checked={formData.hasNoticePeriod}
+              <ToggleRow
+                id="is-proration-enabled"
+                label="Prorated (confirmation year)"
+                hint="Prorated by confirmed months in confirmation year."
+                checked={Boolean(formData.isProrationEnabled)}
                 onCheckedChange={(checked) =>
                   setFormData((prev) => ({
                     ...prev,
-                    hasNoticePeriod: checked,
-                    noticePeriodDays: checked ? (prev.noticePeriodDays > 0 ? prev.noticePeriodDays : 7) : 0,
+                    isProrationEnabled: checked,
                   }))
                 }
               />
-            </div>
-
-            {formData.hasNoticePeriod && (
-              <div className="space-y-2 pt-2 border-t border-slate-200">
-                <Label htmlFor="notice-period-days" className="text-sm font-medium text-slate-700">
-                  Required Notice (Days) *
-                </Label>
-                <Input
-                  id="notice-period-days"
-                  type="number"
-                  min="1"
-                  value={formData.noticePeriodDays}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setFormData((prev) => ({
-                      ...prev,
-                      noticePeriodDays: val === '' ? '' : Math.max(1, parseInt(val, 10) || 1),
-                    }));
-                  }}
-                  placeholder="e.g. 7"
-                  className="bg-white max-w-xs"
-                  required
-                />
-                <p className="text-xs text-amber-800 bg-amber-50 px-2.5 py-1.5 rounded border border-amber-200">
-                  Employees will not be able to select dates within the next {formData.noticePeriodDays || 0} day(s).
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Relief Officer Requirement Switch */}
-          <div className="flex items-center justify-between p-3.5 border rounded-lg border-slate-200/80 bg-slate-50/50">
-            <div className="space-y-0.5">
-              <Label htmlFor="requires-relief-officer" className="text-sm font-medium text-slate-800 cursor-pointer">
-                Require Relief Officer
-              </Label>
-              <p className="text-xs text-slate-500">
-                When enabled, employees must designate a colleague as relief officer when requesting this leave.
-              </p>
-            </div>
-            <Switch
-              id="requires-relief-officer"
-              checked={formData.requiresReliefOfficer !== false}
-              onCheckedChange={(checked) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  requiresReliefOfficer: checked,
-                }))
-              }
-            />
-          </div>
-
-          {/* Handover Note Requirement Switch */}
-          <div className="flex items-center justify-between p-3.5 border rounded-lg border-slate-200/80 bg-slate-50/50">
-            <div className="space-y-0.5">
-              <Label htmlFor="requires-handover" className="text-sm font-medium text-slate-800 cursor-pointer">
-                Require Handover Note
-              </Label>
-              <p className="text-xs text-slate-500">
-                When enabled, employees must provide a handover note or document. When disabled, handover notes are optional.
-              </p>
-            </div>
-            <Switch
-              id="requires-handover"
-              checked={Boolean(formData.requiresHandover || formData.handoverRequirement === 'COMPULSORY')}
-              onCheckedChange={(checked) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  requiresHandover: checked,
-                  handoverRequirement: checked ? 'COMPULSORY' : 'OPTIONAL',
-                }))
-              }
-            />
-          </div>
-
-          {/* Supporting Document Requirement Section */}
-          <LeaveDocumentRequirementSection formData={formData} setFormData={setFormData} />
-
-          {/* Approval Flow */}
-          {formData.requiresApproval ? (
-            <div className="p-3.5 space-y-3 border rounded-lg border-slate-200 bg-slate-50/50">
-              <Label className="text-sm font-medium text-slate-800">Approval Flow</Label>
-              <RadioGroup
-                value={formData.approvalMode || 'default'}
-                onValueChange={(approvalMode) =>
+              <ToggleRow
+                id="is-accrual-enabled"
+                label="Monthly accrual"
+                hint="Earned proportionally each confirmed month."
+                checked={Boolean(formData.isAccrualEnabled)}
+                onCheckedChange={(checked) =>
                   setFormData((prev) => ({
                     ...prev,
-                    approvalMode,
-                    approvalSteps:
-                      approvalMode === 'custom'
-                        ? (prev.approvalSteps && prev.approvalSteps.length > 0 ? prev.approvalSteps : DEFAULT_LEAVE_APPROVAL_STEPS)
-                        : [], // Clear steps so it defaults to org workflow
+                    isAccrualEnabled: checked,
+                    accrualType: checked ? 'MONTHLY' : 'ALL_AT_ONCE',
                   }))
                 }
-                className="space-y-2"
-              >
-                <div className="flex items-start gap-2">
-                  <RadioGroupItem value="default" id="approval-default" className="mt-0.5" />
-                  <Label htmlFor="approval-default" className="text-sm font-normal cursor-pointer text-slate-700">
-                    Organization default
-                    <span className="block text-xs text-slate-500">{defaultChainLabel}</span>
-                  </Label>
-                </div>
-                <div className="flex items-start gap-2">
-                  <RadioGroupItem value="custom" id="approval-custom" className="mt-0.5" />
-                  <Label htmlFor="approval-custom" className="text-sm font-normal cursor-pointer text-slate-700">
-                    Custom steps for this leave type
-                  </Label>
-                </div>
-              </RadioGroup>
+              />
+              <LeaveTargetingSection formData={formData} setFormData={setFormData} />
+            </div>
+          </div>
 
-              {formData.approvalMode === 'custom' && (
-                <ApprovalStepsEditor
-                  steps={formData.approvalSteps}
-                  onChange={(approvalSteps) => setFormData((prev) => ({ ...prev, approvalSteps }))}
-                  employees={employees}
-                />
+          {/* Section 2 — Request Rules */}
+          <div className="space-y-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-0.5">
+              Request Rules
+            </p>
+            <div className="rounded-xl border border-slate-200/80 bg-white divide-y divide-slate-100">
+              <div className="px-3.5 py-3">
+                <div className="flex items-center justify-between gap-4">
+                  <Label
+                    htmlFor="has-notice-period"
+                    className="text-sm font-medium text-slate-800 cursor-pointer"
+                  >
+                    Advance notice
+                  </Label>
+                  <Switch
+                    id="has-notice-period"
+                    checked={Boolean(formData.hasNoticePeriod)}
+                    onCheckedChange={(checked) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        hasNoticePeriod: checked,
+                        noticePeriodDays: checked
+                          ? prev.noticePeriodDays > 0
+                            ? prev.noticePeriodDays
+                            : 7
+                          : 0,
+                      }))
+                    }
+                  />
+                </div>
+                {formData.hasNoticePeriod && (
+                  <div className="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <Label htmlFor="notice-period-days" className="text-xs font-medium text-slate-700">
+                      Required notice (days)
+                    </Label>
+                    <Input
+                      id="notice-period-days"
+                      type="number"
+                      min="1"
+                      value={formData.noticePeriodDays}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setFormData((prev) => ({
+                          ...prev,
+                          noticePeriodDays: val === '' ? '' : Math.max(1, parseInt(val, 10) || 1),
+                        }));
+                      }}
+                      placeholder="7"
+                      className="h-8 w-24 text-right bg-white tabular-nums"
+                      required
+                    />
+                  </div>
+                )}
+              </div>
+
+              <ToggleRow
+                id="requires-relief-officer"
+                label="Relief officer"
+                checked={formData.requiresReliefOfficer !== false}
+                onCheckedChange={(checked) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    requiresReliefOfficer: checked,
+                  }))
+                }
+              />
+
+              <ToggleRow
+                id="requires-handover"
+                label="Handover note"
+                checked={Boolean(
+                  formData.requiresHandover || formData.handoverRequirement === 'COMPULSORY'
+                )}
+                onCheckedChange={(checked) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    requiresHandover: checked,
+                    handoverRequirement: checked ? 'COMPULSORY' : 'OPTIONAL',
+                  }))
+                }
+              />
+
+              <LeaveDocumentRequirementSection formData={formData} setFormData={setFormData} />
+            </div>
+          </div>
+
+          {/* Section 3 — Approval */}
+          <div className="space-y-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-0.5">
+              Approval
+            </p>
+            <div className="rounded-xl border border-slate-200/80 bg-white divide-y divide-slate-100">
+              <ToggleRow
+                id="requires-approval"
+                label="Requires approval"
+                hint={formData.requiresApproval === false ? 'Auto-approved on submission.' : undefined}
+                checked={Boolean(formData.requiresApproval)}
+                onCheckedChange={(checked) =>
+                  setFormData({ ...formData, requiresApproval: checked })
+                }
+              />
+
+              {formData.requiresApproval && (
+                <div className="px-3.5 py-3 space-y-3">
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-sm font-medium text-slate-800">Workflow</span>
+                    <div className="inline-flex items-center rounded-lg bg-slate-100 p-0.5 border border-slate-200/70">
+                      {[
+                        { value: 'default', label: 'Org default' },
+                        { value: 'custom', label: 'Custom' },
+                      ].map((option) => {
+                        const isSelected = approvalMode === option.value;
+                        return (
+                          <button
+                            key={option.value}
+                            type="button"
+                            onClick={() => handleApprovalModeChange(option.value)}
+                            className={`px-2.5 py-1 text-xs rounded-md transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'bg-white text-slate-900 shadow-2xs font-medium'
+                                : 'text-slate-500 hover:text-slate-700'
+                            }`}
+                          >
+                            {option.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {approvalMode === 'custom' ? (
+                    <ApprovalStepsEditor
+                      steps={formData.approvalSteps}
+                      onChange={(approvalSteps) =>
+                        setFormData((prev) => ({ ...prev, approvalSteps }))
+                      }
+                      employees={employees}
+                    />
+                  ) : (
+                    <p className="text-xs text-slate-500">{defaultChainLabel}</p>
+                  )}
+                </div>
               )}
             </div>
-          ) : (
-            <p className="text-xs text-slate-500 italic p-3 border rounded-lg border-slate-200 bg-slate-50/50">
-              Requests are approved as soon as they are submitted and deducted from the balance.
-            </p>
-          )}
+          </div>
         </form>
 
-        <SheetFooter className="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex justify-end gap-2 shrink-0">
-          <Button type="button" variant="outline" onClick={onCancel} disabled={isPending}>
+        <SheetFooter className="px-6 py-4 border-t border-slate-100 bg-white flex justify-end gap-2 shrink-0">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onCancel}
+            disabled={isPending}
+            className="h-9 cursor-pointer"
+          >
             Cancel
           </Button>
           <Button
             form="leave-type-form"
             type="submit"
             disabled={isPending}
+            className="h-9 bg-slate-900 hover:bg-slate-800 text-white cursor-pointer"
           >
-            {isPending ? 'Saving...' : editingId ? 'Update Leave Type' : 'Save Leave Type'}
+            {isPending ? 'Saving...' : editingId ? 'Save Changes' : 'Save Leave Type'}
           </Button>
         </SheetFooter>
       </SheetContent>

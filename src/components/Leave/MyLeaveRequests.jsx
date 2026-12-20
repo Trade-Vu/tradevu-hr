@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { format } from 'date-fns';
 import { FileText, LayoutGrid, List, Paperclip, Plane } from 'lucide-react';
 import { formatLeaveStatus, getLeaveStatusBadgeClass, isPendingLeaveStatus } from '@/lib/leaveStatus';
+import { formatRole } from '@/lib/roleUtils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -92,6 +93,7 @@ function RequestDetails({ request, safeDate }) {
   const handoverNote = request.handover_note || request.handoverNote;
   const handoverNoteUrl = request.handover_note_url || request.handoverNoteUrl;
   const attachmentUrl = request.attachment_url || request.attachmentUrl;
+  const rejectionReason = request.rejectionReason || request.rejection_reason;
   const approvers = request.approvers || request.approvalHistory || [];
 
   return (
@@ -138,6 +140,15 @@ function RequestDetails({ request, safeDate }) {
           {request.reason || 'No reason provided.'}
         </p>
       </section>
+
+      {rejectionReason && (
+        <section className="pt-5 space-y-2 border-t">
+          <div className="p-3.5 rounded-lg border border-rose-200 bg-rose-50/70 space-y-1">
+            <h3 className="text-sm font-semibold text-rose-800">Rejection reason</h3>
+            <p className="text-sm whitespace-pre-wrap text-rose-700">{rejectionReason}</p>
+          </div>
+        </section>
+      )}
 
       {reliefOfficerName && (
         <section className="pt-5 space-y-2 border-t">
@@ -198,17 +209,34 @@ function RequestDetails({ request, safeDate }) {
       {approvers.length > 0 && (
         <section className="pt-5 space-y-3 border-t">
           <h3 className="text-sm font-semibold">Approvals</h3>
-          <div className="space-y-2">
-            {approvers.map((approver, index) => (
-              <div key={approver.id || approver._id || index} className="flex items-center justify-between gap-3">
-                <span className="text-sm text-muted-foreground">
-                  {approver.actorName || approver.name || 'Unknown'}
-                </span>
-                <Badge variant="outline" className={getLeaveStatusBadgeClass(approver.newStatus || approver.action)}>
-                  {formatLeaveStatus(approver.newStatus || approver.action)}
-                </Badge>
-              </div>
-            ))}
+          <div className="space-y-3">
+            {approvers.map((approver, index) => {
+              const displayStatus = approver.action || approver.newStatus;
+              return (
+                <div key={approver.id || approver._id || index} className="space-y-1">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <span className="text-sm font-medium text-slate-900">
+                        {approver.actorName || approver.name || 'Unknown'}
+                      </span>
+                      {approver.role && (
+                        <span className="ml-2 text-xs text-muted-foreground">
+                          {formatRole(approver.role)}
+                        </span>
+                      )}
+                    </div>
+                    <Badge variant="outline" className={getLeaveStatusBadgeClass(displayStatus)}>
+                      {formatLeaveStatus(displayStatus)}
+                    </Badge>
+                  </div>
+                  {approver.comments && (
+                    <p className="text-xs text-muted-foreground whitespace-pre-wrap">
+                      {approver.comments}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </section>
       )}

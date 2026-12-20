@@ -1,11 +1,10 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Laptop, Trash2 } from "lucide-react";
+import { Laptop, Trash2, RefreshCw } from "lucide-react";
 import { assetsApi } from "@/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Link } from "react-router-dom";
 import { PAGE_ROUTES } from "@/constants/pageRoutes";
@@ -14,12 +13,14 @@ import { queryKeys } from "@/constants/queryKeys";
 const SELECT_PLACEHOLDER = "__choose_asset__";
 
 function getCatalogList(response) {
-  const list = Array.isArray(response) ? response : response?.data;
-  return Array.isArray(list) ? list : [];
+  if (Array.isArray(response)) return response;
+  if (Array.isArray(response?.data?.data)) return response.data.data;
+  if (Array.isArray(response?.data)) return response.data;
+  return [];
 }
 
 export default function TemplateAssetRequirements({ formData, setFormData }) {
-  const { data: catalog = [], isLoading, isError } = useQuery({
+  const { data: catalog = [], isLoading, isError, refetch } = useQuery({
     queryKey: queryKeys.assets.catalog(),
     queryFn: async () => getCatalogList(await assetsApi.getCatalog()),
   });
@@ -125,29 +126,24 @@ export default function TemplateAssetRequirements({ formData, setFormData }) {
       )}
 
       {isError ? (
-        <p role="alert" className="text-xs text-rose-600">Unable to load the asset catalog. Try again before saving this template.</p>
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs text-rose-700">
+          <span>Could not load equipment catalog.</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            className="h-7 px-2.5 text-xs border-rose-200 bg-white text-rose-700 hover:bg-rose-50 gap-1 cursor-pointer"
+          >
+            <RefreshCw className="w-3 h-3" />
+            Retry
+          </Button>
+        </div>
       ) : catalog.length === 0 && !isLoading && (
         <p className="text-xs text-slate-500">
           Add equipment in <Link to={`${PAGE_ROUTES.SETTINGS_ASSETS}?tab=catalog`} className="font-medium text-indigo-600 underline">Settings → Assets</Link> first.
         </p>
       )}
-
-      <div className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 bg-slate-50/70 px-4 py-3">
-        <div>
-          <Label htmlFor="allow-onboarding-without-stock" className="cursor-pointer text-xs font-semibold text-slate-800">
-            Allow onboarding without stock
-          </Label>
-          <p className="text-[11px] text-slate-500 mt-0.5">
-            Skip stock availability check when hiring from this template.
-          </p>
-        </div>
-        <Switch
-          id="allow-onboarding-without-stock"
-          checked={Boolean(formData.allowOnboardingWithoutStock)}
-          onCheckedChange={(checked) => setFormData((previous) => ({ ...previous, allowOnboardingWithoutStock: checked }))}
-          aria-label="Allow onboarding without available stock"
-        />
-      </div>
     </section>
   );
 }

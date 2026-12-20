@@ -39,7 +39,6 @@ const FINANCE_OR_ADMIN_PAGES = new Set([
 ]);
 
 const MANAGER_OR_ADMIN_PAGES = new Set([
-  'pendingapprovals',
   'allleaverequests',
 ]);
 

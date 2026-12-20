@@ -170,7 +170,7 @@ export default function LibraryFolderDetails({
       showDescription={false}
       titleBadge={titleBadge}
       headerActions={headerActions}
-      subHeader={subHeader}
+      subHeader={null}
       sectionTitle="Documents & Files"
       renderExtraActions={renderExtraActions}
       emptyAction={emptyAction}

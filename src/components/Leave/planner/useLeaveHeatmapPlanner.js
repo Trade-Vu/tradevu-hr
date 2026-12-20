@@ -18,6 +18,8 @@ import { leaveApi } from "@/api";
 import { useAuth } from "@/lib/AuthContext";
 import { toast } from "sonner";
 import { useDepartments } from "@/hooks/useDepartmentsQuery";
+import { useLeaveTypes } from "@/hooks/useLeaveTypesQuery";
+import { normalizeBalanceList } from "../leaveEligibilityUtils";
 import { getNormalizedRole, isManager as isManagerRole } from "@/lib/roleUtils";
 import { extractErrorMessage } from "@/lib/utils";
 
@@ -31,10 +33,22 @@ const NON_PLANNABLE_KEYWORDS = [
   "unpaid",
 ];
 
+function getBalanceTypeName(balance) {
+  return (
+    balance?.leaveTypeId?.name ||
+    (typeof balance?.leaveType === "string" ? balance.leaveType : balance?.leaveType?.name) ||
+    ""
+  );
+}
+
+function getBalanceTypeCode(balance) {
+  return balance?.leaveTypeId?.code || balance?.leaveTypeCode || "";
+}
+
 function findPlannableBalance(balances = []) {
   const preferred = balances.find((b) => {
-    const name = (b.leaveTypeId?.name || "").toLowerCase();
-    const code = (b.leaveTypeId?.code || "").toLowerCase();
+    const name = getBalanceTypeName(b).toLowerCase();
+    const code = getBalanceTypeCode(b).toLowerCase();
     return (
       name.includes("annual") ||
       code === "annual" ||
@@ -47,7 +61,7 @@ function findPlannableBalance(balances = []) {
   if (preferred) return preferred;
 
   const plannable = balances.filter((b) => {
-    const text = `${b.leaveTypeId?.name || ""} ${b.leaveTypeId?.code || ""}`.toLowerCase();
+    const text = `${getBalanceTypeName(b)} ${getBalanceTypeCode(b)}`.toLowerCase();
     return !NON_PLANNABLE_KEYWORDS.some((kw) => text.includes(kw));
   });
 
@@ -140,23 +154,54 @@ export function useLeaveHeatmapPlanner(selectedYear) {
     enabled: !isSuperAdminUser,
   });
 
-  const plannableBalance = useMemo(() => {
-    return findPlannableBalance(balanceData?.balances || []);
-  }, [balanceData]);
+  const { data: leaveTypes = [] } = useLeaveTypes();
 
-  const plannableLeaveTypeName = plannableBalance?.leaveTypeId?.name || null;
+  const { data: myRequests = [] } = useQuery({
+    queryKey: ["leave-requests", "my", "planner", selectedYear],
+    queryFn: async () => {
+      const res = await leaveApi.getMyRequests({ page: 1, limit: 100 });
+      return Array.isArray(res) ? res : res?.data || [];
+    },
+    enabled: !isSuperAdminUser,
+  });
+
+  const normalizedBalances = useMemo(() => normalizeBalanceList(balanceData), [balanceData]);
+
+  const plannableBalance = useMemo(() => {
+    return findPlannableBalance(normalizedBalances);
+  }, [normalizedBalances]);
+
+  const plannableLeaveTypeName = plannableBalance?.leaveTypeId?.name || plannableBalance?.leaveType || null;
+  const annualLeaveTypeId = String(plannableBalance?.leaveTypeId?._id || plannableBalance?.leaveTypeId || "");
+
+  const annualLeaveTypeObj = useMemo(() => {
+    if (annualLeaveTypeId) {
+      const match = leaveTypes.find((t) => String(t._id || t.id) === annualLeaveTypeId);
+      if (match) return match;
+    }
+    return leaveTypes.find((t) => /annual/i.test(t.name || "") || String(t.code || "").toLowerCase() === "annual") || null;
+  }, [leaveTypes, annualLeaveTypeId]);
+
+  const annualNoticeDays = useMemo(() => {
+    if (!annualLeaveTypeObj) return 0;
+    const hasNotice = Boolean(
+      annualLeaveTypeObj.hasNoticePeriod ||
+      (annualLeaveTypeObj.noticePeriodDays > 0) ||
+      (annualLeaveTypeObj.noticeDaysRequired > 0)
+    );
+    return hasNotice ? (annualLeaveTypeObj.noticePeriodDays || annualLeaveTypeObj.noticeDaysRequired || 0) : 0;
+  }, [annualLeaveTypeObj]);
+
+  const isPreConfirmation = Boolean(plannableBalance?.isPreConfirmation);
+  const isConfirmationYear = Boolean(plannableBalance?.isConfirmationYear);
+  const confirmedMonthsInYear = plannableBalance?.confirmedMonthsInYear ?? 12;
 
   const availableAnnualDays = useMemo(() => {
     if (!plannableBalance) return null;
-    const allocated = (plannableBalance.allocated ?? 0) + (plannableBalance.carryOver ?? 0);
-    const used = plannableBalance.used ?? 0;
-    const pending = plannableBalance.pending ?? 0;
-    const planPendingAdjustment = myPlan?.status === "PENDING" ? myPlan.plannedDates?.length || 0 : 0;
-    const fullYearRemaining = allocated - used - pending;
-    const baseRemaining =
-      allocated > 0 ? fullYearRemaining : (plannableBalance.remaining ?? 0);
-    return Math.max(0, baseRemaining + planPendingAdjustment);
-  }, [plannableBalance, myPlan]);
+    const entitled = plannableBalance.entitledDays ?? plannableBalance.allocated ?? 0;
+    const carryOver = plannableBalance.carryOver ?? plannableBalance.carriedForward ?? 0;
+    return Math.max(0, entitled + carryOver);
+  }, [plannableBalance]);
 
   const departmentId = selectedDepartment === "all" ? undefined : selectedDepartment;
   const { data: departments } = useDepartments({ enabled: isOrgAdmin });
@@ -190,8 +235,10 @@ export function useLeaveHeatmapPlanner(selectedYear) {
     };
 
     (teamPlans || []).forEach((plan) => {
+      if (String(plan.status || "").toUpperCase() === "REJECTED") return;
+      const planLabel = String(plan.status || "").toUpperCase() === "APPROVED" ? "Planned (Approved)" : "Planned (Pending)";
       (plan.plannedDates || []).forEach((date) => {
-        addDetail(date, plan.employeeId?.fullName || "Employee", "Planned");
+        addDetail(date, plan.employeeId?.fullName || "Employee", planLabel);
       });
     });
 
@@ -201,7 +248,7 @@ export function useLeaveHeatmapPlanner(selectedYear) {
         days.forEach((d) => {
           const dateStr = format(d, "yyyy-MM-dd");
           if (!isWeekend(d) && !holidayMap.has(dateStr)) {
-            addDetail(dateStr, leave.employeeId?.fullName || "Employee", "Approved");
+            addDetail(dateStr, leave.employeeId?.fullName || "Employee", "Approved Leave");
           }
         });
       } catch {
@@ -241,8 +288,12 @@ export function useLeaveHeatmapPlanner(selectedYear) {
   const isSelectableDay = (day) => !isWeekend(day) && !holidayMap.has(format(day, "yyyy-MM-dd"));
 
   const handleDayClick = (day) => {
-    if (!day || viewMode === "team" || myPlan?.status === "APPROVED") return;
+    if (!day || viewMode === "team") return;
     if (!isSelectableDay(day)) return;
+    if (isPreConfirmation && availableAnnualDays === 0) {
+      toast.error("Annual leave planning is available once your employment is confirmed.");
+      return;
+    }
     if (isPastDay(day)) {
       toast.error("You cannot plan leave on past dates.");
       return;
@@ -289,6 +340,29 @@ export function useLeaveHeatmapPlanner(selectedYear) {
 
   const plannedRanges = useMemo(() => groupDatesIntoRanges(selectedDates), [selectedDates]);
 
+  const hasPlanChanges = useMemo(() => {
+    const saved = [...(myPlan?.plannedDates || [])].sort();
+    const curr = [...selectedDates].sort();
+    if (saved.length !== curr.length) return true;
+    return saved.some((d, idx) => d !== curr[idx]);
+  }, [myPlan?.plannedDates, selectedDates]);
+
+  const getRangeRequestStatus = (range) => {
+    if (!range || !Array.isArray(myRequests) || myRequests.length === 0) return "NOT_REQUESTED";
+    const activeStatuses = myRequests.filter((req) => {
+      const s = String(req.status || "").toUpperCase();
+      return s === "APPROVED" || s.startsWith("PENDING") || s === "NEEDS_INFORMATION";
+    });
+    for (const req of activeStatuses) {
+      const reqStart = req.startDate ? String(req.startDate).slice(0, 10) : "";
+      const reqEnd = req.endDate ? String(req.endDate).slice(0, 10) : "";
+      if (reqStart && reqEnd && reqStart <= range.end && reqEnd >= range.start) {
+        return String(req.status || "").toUpperCase() === "APPROVED" ? "APPROVED" : "PENDING";
+      }
+    }
+    return "NOT_REQUESTED";
+  };
+
   return {
     isOrgAdmin, canViewTeam, isSuperAdminUser,
     months, holidayMap, todayStr, isPastDay,
@@ -297,6 +371,9 @@ export function useLeaveHeatmapPlanner(selectedYear) {
     selectedDates, setSelectedDates, plannedRanges, removeRange,
     rangeStart, setRangeStart, rangeEnd, setRangeEnd,
     myPlan, availableAnnualDays, plannableLeaveTypeName,
+    annualLeaveTypeId, annualNoticeDays,
+    isPreConfirmation, isConfirmationYear, confirmedMonthsInYear,
+    hasPlanChanges, getRangeRequestStatus,
     teamDateData, capacityLimit, isOverCapacity,
     isInitialLoading: myPlanLoading || (canViewTeam && teamPlansLoading) || approvedLeavesLoading,
     hasLoadError: myPlanError || teamPlansError || approvedLeavesError,

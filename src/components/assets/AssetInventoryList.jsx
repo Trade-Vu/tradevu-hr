@@ -110,7 +110,7 @@ export default function AssetInventoryList({
             <p className="text-xs text-slate-500 mt-1">
               {searchTerm || selectedType !== "all" || selectedStatus !== "all"
                 ? "Try clearing your search or filters."
-                : "Click 'Add & Assign Asset' to register your first device."}
+                : "Click 'Assign Item' to register your first device."}
             </p>
           </div>
         ) : (

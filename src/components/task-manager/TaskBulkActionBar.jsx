@@ -11,6 +11,7 @@ export default function TaskBulkActionBar({
   onBulkMoveStatus,
   onBulkChangePriority,
   isPending = false,
+  canChangePriority = true,
 }) {
   if (selectedCount === 0) return null;
 
@@ -50,21 +51,23 @@ export default function TaskBulkActionBar({
           </Select>
         </div>
 
-        {/* Change Priority Action */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <Select onValueChange={onBulkChangePriority} disabled={isPending}>
-            <SelectTrigger className="h-8 px-2.5 text-xs bg-slate-800 border-slate-700 text-white rounded-lg hover:bg-slate-700/80 gap-1.5">
-              <Flag className="w-3.5 h-3.5 text-slate-400" />
-              <SelectValue placeholder="Set priority..." />
-            </SelectTrigger>
-            <SelectContent className="rounded-xl border-slate-200 shadow-xl">
-              <SelectItem value="urgent" className="text-xs text-red-600 font-semibold">Urgent</SelectItem>
-              <SelectItem value="high" className="text-xs text-amber-600 font-semibold">High</SelectItem>
-              <SelectItem value="medium" className="text-xs text-blue-600 font-medium">Medium</SelectItem>
-              <SelectItem value="low" className="text-xs text-slate-600 font-medium">Low</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        {/* Change Priority Action (hidden for employees) */}
+        {canChangePriority && (
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Select onValueChange={onBulkChangePriority} disabled={isPending}>
+              <SelectTrigger className="h-8 px-2.5 text-xs bg-slate-800 border-slate-700 text-white rounded-lg hover:bg-slate-700/80 gap-1.5">
+                <Flag className="w-3.5 h-3.5 text-slate-400" />
+                <SelectValue placeholder="Set priority..." />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl border-slate-200 shadow-xl">
+                <SelectItem value="urgent" className="text-xs text-red-600 font-semibold">Urgent</SelectItem>
+                <SelectItem value="high" className="text-xs text-amber-600 font-semibold">High</SelectItem>
+                <SelectItem value="medium" className="text-xs text-blue-600 font-medium">Medium</SelectItem>
+                <SelectItem value="low" className="text-xs text-slate-600 font-medium">Low</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
 
         {/* Clear Selection Button */}
         <Button

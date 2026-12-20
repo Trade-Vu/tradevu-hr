@@ -218,17 +218,40 @@ export function buildLeaveRequestPayload(data, isPast, isAdmin, employees = []) 
 export function normalizeBalanceList(res) {
   const item = Array.isArray(res) ? res : res?.data || res;
   if (item && Array.isArray(item.balances)) {
-    return item.balances.map((balance) => ({
-      ...balance,
-      id: balance._id || balance.id,
-      leaveTypeId: String(balance.leaveTypeId?._id || balance.leaveTypeId || balance.leaveType || ''),
-      leaveType: balance.leaveTypeId?.name || balance.leaveType?.name || 'Leave',
-      totalEntitled: balance.allocated ?? balance.totalEntitled ?? 0,
-      used: balance.used ?? 0,
-      pending: balance.pending ?? 0,
-      available: balance.remaining ?? balance.available ?? 0,
-      carriedForward: balance.carryOver ?? balance.carriedForward ?? 0,
-    }));
+    return item.balances.map((balance) => {
+      const entitledDays = balance.entitledDays ?? balance.allocated ?? balance.totalEntitled ?? 0;
+      const contractDays = balance.contractDays ?? balance.allocated ?? entitledDays;
+      return {
+        ...balance,
+        id: balance._id || balance.id,
+        leaveTypeId: String(balance.leaveTypeId?._id || balance.leaveTypeId || balance.leaveType || ''),
+        leaveType:
+          balance.leaveTypeId?.name ||
+          balance.leaveType?.name ||
+          (typeof balance.leaveType === 'string' ? balance.leaveType : '') ||
+          'Leave',
+        leaveTypeCode: balance.leaveTypeId?.code || balance.leaveTypeCode || '',
+        contractDays,
+        entitledDays,
+        totalEntitled: entitledDays,
+        earnedLeave: balance.earnedLeave ?? entitledDays,
+        isProrationEnabled: Boolean(balance.isProrationEnabled),
+        isAccrualEnabled: Boolean(balance.isAccrualEnabled),
+        accrualOverrideSource: balance.accrualOverrideSource || 'POLICY',
+        isPreConfirmation: Boolean(balance.isPreConfirmation),
+        isConfirmationYear: Boolean(balance.isConfirmationYear),
+        isPostConfirmationYear: Boolean(balance.isPostConfirmationYear),
+        confirmedMonthsInYear: balance.confirmedMonthsInYear ?? 12,
+        elapsedMonthsInYear: balance.elapsedMonthsInYear ?? 12,
+        monthlyAccrualRate: balance.monthlyAccrualRate ?? 0,
+        asOfDate: balance.asOfDate || null,
+        breakdown: balance.breakdown || null,
+        used: balance.used ?? 0,
+        pending: balance.pending ?? 0,
+        available: balance.remaining ?? balance.available ?? 0,
+        carriedForward: balance.carryOver ?? balance.carriedForward ?? 0,
+      };
+    });
   }
   return Array.isArray(item) ? item : [];
 }

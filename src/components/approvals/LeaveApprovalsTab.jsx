@@ -152,10 +152,16 @@ export default function LeaveApprovalsTab({
         {pendingLeaves.map((leave) => {
           const stageInfo = getLeaveApprovalStageInfo(leave);
           const StageIcon = stageInfo.icon;
-          const previousApproval = (leave.approvalHistory || [])
-            .slice()
-            .reverse()
-            .find((h) => h.action === 'approved' || h.action === 'APPROVED');
+          const approvedHistory = (leave.approvalHistory || []).filter(
+            (h) => String(h.action).toUpperCase() === 'APPROVED'
+          );
+
+          const isDesignatedCustomApprover =
+            stageInfo.role === 'OTHER' &&
+            Boolean(
+              (stageInfo.designatedUserId && String(stageInfo.designatedUserId) === String(user?.id || user?._id)) ||
+              (stageInfo.designatedEmployeeId && String(stageInfo.designatedEmployeeId) === String(currentEmployeeId))
+            );
 
           const hasManagerApproved = Boolean(
             (leave.approvalHistory || leave.approvers || []).some(
@@ -174,11 +180,7 @@ export default function LeaveApprovalsTab({
 
           if (!isSuperAdmin) {
             if (stageInfo.role === 'OTHER') {
-              const isDesignated =
-                (stageInfo.designatedUserId && String(stageInfo.designatedUserId) === String(user?.id || user?._id)) ||
-                (stageInfo.designatedEmployeeId && String(stageInfo.designatedEmployeeId) === String(currentEmployeeId));
-
-              if (!isDesignated && !isHrAdmin) {
+              if (!isDesignatedCustomApprover) {
                 canApprove = false;
                 disabledReason = stageInfo.approverName
                   ? `Requires approval from designated approver: ${stageInfo.approverName}`
@@ -245,7 +247,7 @@ export default function LeaveApprovalsTab({
               <div>
                 <div className="flex flex-wrap items-center gap-2 mb-1.5">
                   <h4 className="font-semibold text-slate-900 group-hover:text-indigo-600 transition-colors">
-                    {getEmployeeName(leave.employeeId)}
+                    {leave.employee?.fullName || getEmployeeName(leave.employeeId)}
                   </h4>
 
                   {leave.leaveTypeName && (
@@ -272,12 +274,16 @@ export default function LeaveApprovalsTab({
                   </span>
                 </div>
 
-                {previousApproval && (
-                  <div className="flex items-center gap-1.5 text-xs text-emerald-600 font-medium mt-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>
-                      Passed Stage 1: Approved by {previousApproval.actorName || previousApproval.role || 'Manager'}
-                    </span>
+                {approvedHistory.length > 0 && (
+                  <div className="space-y-1 mt-1.5">
+                    {approvedHistory.map((item, idx) => (
+                      <div key={item.id || item._id || idx} className="flex items-center gap-1.5 text-xs text-emerald-600 font-medium">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          Passed Stage {(item.level ?? idx) + 1}: Approved by {item.actorName || item.role || 'Approver'}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 )}
 
@@ -343,11 +349,11 @@ export default function LeaveApprovalsTab({
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                {hasManagerApproved && isManager && !isSuperAdmin && !isHrAdmin ? (
+                {hasManagerApproved && isManager && !isSuperAdmin && !isHrAdmin && !isDesignatedCustomApprover ? (
                   <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-xs font-semibold shadow-xs">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                     <span>Approved by Manager</span>
-                    <span className="text-emerald-500 font-normal">• Awaiting HR Review</span>
+                    <span className="text-emerald-500 font-normal">• {stageInfo.label}</span>
                   </div>
                 ) : canApprove ? (
                   <>

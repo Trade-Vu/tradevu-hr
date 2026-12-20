@@ -306,16 +306,12 @@ export default function CompanyLibrary() {
                       <h3 className="text-sm font-semibold text-slate-900 font-heading truncate">
                         {folder.name}
                       </h3>
-                      <p className="text-xs text-slate-500 line-clamp-2 min-h-[2rem]">
-                        {folder.description || 'Official company materials and documents.'}
-                      </p>
                     </div>
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
-                    <span className="text-[11px]">Click to view documents</span>
+                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-end text-xs">
                     <span className="group-hover:translate-x-0.5 transition-transform text-slate-700 font-medium text-[11px] flex items-center gap-0.5">
-                      Explore <ChevronRight className="w-3 h-3" />
+                      Open folder <ChevronRight className="w-3 h-3" />
                     </span>
                   </div>
                 </CardSpotlight>
@@ -335,6 +331,7 @@ export default function CompanyLibrary() {
           onViewModeChange={handleViewModeChange}
           onBack={() => setActiveFolderId(null)}
           getUploaderDisplayName={getUploaderDisplayName}
+          showDescription={false}
         />
       )}
     </div>

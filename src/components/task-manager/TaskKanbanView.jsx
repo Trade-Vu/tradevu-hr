@@ -1,49 +1,105 @@
-import React from "react";
+import React, { useRef, useEffect, useCallback } from "react";
 import { DragDropContext, Droppable } from "@hello-pangea/dnd";
-import { Plus } from "lucide-react";
 import { TASK_STATUS_CONFIG } from "@/constants/taskStatus";
 import TaskCard from "./TaskCard";
 
 export default function TaskKanbanView({
   tasksByStatus,
   onDragEnd,
-  onOpenCreateWithColumn,
   onSelectTask,
   selectedTaskIds = [],
   onToggleSelectTask,
 }) {
+  const scrollContainerRef = useRef(null);
+  const isDraggingRef = useRef(false);
+  const pointerXRef = useRef(0);
+  const rafRef = useRef(null);
+
+  const stopAutoScroll = useCallback(() => {
+    isDraggingRef.current = false;
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+  }, []);
+
+  const stepAutoScroll = useCallback(() => {
+    if (!isDraggingRef.current || !scrollContainerRef.current) return;
+    const el = scrollContainerRef.current;
+    const rect = el.getBoundingClientRect();
+    const edgeThreshold = 110;
+    const maxSpeed = 14;
+    const x = pointerXRef.current;
+
+    if (x > 0) {
+      if (x < rect.left + edgeThreshold) {
+        const ratio = Math.min(1, (rect.left + edgeThreshold - x) / edgeThreshold);
+        el.scrollLeft -= Math.ceil(maxSpeed * ratio);
+      } else if (x > rect.right - edgeThreshold) {
+        const ratio = Math.min(1, (x - (rect.right - edgeThreshold)) / edgeThreshold);
+        el.scrollLeft += Math.ceil(maxSpeed * ratio);
+      }
+    }
+    rafRef.current = requestAnimationFrame(stepAutoScroll);
+  }, []);
+
+  useEffect(() => {
+    const handlePointerMove = (e) => {
+      pointerXRef.current = e.clientX;
+    };
+    const handlePointerUp = () => stopAutoScroll();
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("mousemove", handlePointerMove);
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("mousemove", handlePointerMove);
+      stopAutoScroll();
+    };
+  }, [stopAutoScroll]);
+
+  const handleDragStart = () => {
+    isDraggingRef.current = true;
+    if (!rafRef.current) {
+      rafRef.current = requestAnimationFrame(stepAutoScroll);
+    }
+  };
+
+  const handleDragEnd = (result) => {
+    stopAutoScroll();
+    onDragEnd?.(result);
+  };
+
   return (
-    <DragDropContext onDragEnd={onDragEnd}>
-      <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar snap-x">
+    <DragDropContext onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+      <div
+        ref={scrollContainerRef}
+        className="flex gap-4 overflow-x-auto pb-4 [scrollbar-width:thin] [scrollbar-color:theme(colors.slate.300)_transparent] [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-thumb]:bg-slate-200 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-slate-300"
+      >
         {Object.entries(TASK_STATUS_CONFIG).map(([status, config]) => {
           const columnTasks = tasksByStatus[status] || [];
 
           return (
             <div
               key={status}
-              className="flex flex-col bg-slate-50/70 rounded-xl p-3 sm:p-3.5 h-[calc(100vh-320px)] min-h-[500px] max-h-[780px] border border-slate-200/80 transition-colors w-[300px] shrink-0 snap-start shadow-2xs"
+              className="flex flex-col bg-slate-50/70 rounded-xl p-3 sm:p-3.5 h-[calc(100vh-250px)] min-h-[480px] max-h-[780px] border border-slate-200/80 transition-colors w-[300px] shrink-0 shadow-2xs"
             >
               {/* Pinned Column Header */}
               <div className="flex items-center justify-between mb-3 px-1 shrink-0">
                 <div className="flex items-center gap-2">
+                  <span className={`w-2 h-2 rounded-full ${config.dot || "bg-slate-400"}`} />
                   <h3 className="font-semibold text-slate-900 text-sm tracking-tight font-heading">
                     {config.title}
                   </h3>
-                  <span className={`text-[11px] font-semibold px-2 py-0.2 rounded-full border ${config.color}`}>
+                  <span className={`text-[11px] font-semibold px-2 py-0.2 rounded-full border ${config.color} tabular-nums`}>
                     {columnTasks.length}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onOpenCreateWithColumn(status)}
-                  title={`Add task to ${config.title}`}
-                  className="w-6 h-6 rounded-md hover:bg-slate-200/70 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                </button>
               </div>
 
-              {/* Viewport-locked, independently scrollable card droppable container */}
+              {/* Independently scrollable card droppable container */}
               <Droppable droppableId={status}>
                 {(provided, snapshot) => (
                   <div
@@ -66,15 +122,8 @@ export default function TaskKanbanView({
                     {provided.placeholder}
 
                     {columnTasks.length === 0 && (
-                      <div className="h-32 border-2 border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center text-center p-3 text-slate-400">
-                        <p className="text-xs font-medium">No tasks</p>
-                        <button
-                          type="button"
-                          onClick={() => onOpenCreateWithColumn(status)}
-                          className="text-[11px] text-slate-600 hover:text-slate-900 font-semibold mt-1 underline cursor-pointer"
-                        >
-                          + Add task
-                        </button>
+                      <div className="h-28 border border-dashed border-slate-200 rounded-xl flex items-center justify-center text-center p-3 text-slate-400">
+                        <p className="text-xs font-medium">No tasks in {config.title}</p>
                       </div>
                     )}
                   </div>

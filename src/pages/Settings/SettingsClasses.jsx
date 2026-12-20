@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { organizationsApi } from '@/api';
+import { organizationsApi, employeesApi } from '@/api';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Briefcase, Layers } from 'lucide-react';
 import ClassificationListManager from './ClassificationListManager';
@@ -45,6 +45,37 @@ export default function SettingsClasses() {
       return res?.data || res;
     },
   });
+
+  const { data: rawEmployees = [] } = useQuery({
+    queryKey: ['employees', 'list'],
+    queryFn: async () => {
+      const res = await employeesApi.getAllEmployees();
+      return Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+    },
+  });
+
+  const { typeCounts, classCounts } = useMemo(() => {
+    const tCounts = {};
+    const cCounts = {};
+    const separatedStatuses = new Set(['TERMINATED', 'RESIGNED', 'OFFBOARDED', 'ARCHIVED']);
+
+    (Array.isArray(rawEmployees) ? rawEmployees : []).forEach((emp) => {
+      const status = String(emp.employmentStatus || emp.employment_status || '').trim().toUpperCase();
+      if (separatedStatuses.has(status)) return;
+
+      const empType = String(emp.employmentType || emp.employment_type || '').trim().toUpperCase();
+      if (empType) {
+        tCounts[empType] = (tCounts[empType] || 0) + 1;
+      }
+
+      const empClass = String(emp.employeeClass || emp.employee_class || '').trim().toUpperCase();
+      if (empClass) {
+        cCounts[empClass] = (cCounts[empClass] || 0) + 1;
+      }
+    });
+
+    return { typeCounts: tCounts, classCounts: cCounts };
+  }, [rawEmployees]);
 
   useEffect(() => {
     if (!data) return;
@@ -121,19 +152,27 @@ export default function SettingsClasses() {
   });
 
   const handleSaveTypes = (newTypes, callback) => {
+    const previousTypes = types;
     setTypes(newTypes);
     updateTypesMutation.mutate(newTypes, {
       onSuccess: () => {
         callback?.();
       },
+      onError: () => {
+        setTypes(previousTypes);
+      },
     });
   };
 
   const handleSaveClasses = (newClasses, callback) => {
+    const previousClasses = classes;
     setClasses(newClasses);
     updateClassesMutation.mutate(newClasses, {
       onSuccess: () => {
         callback?.();
+      },
+      onError: () => {
+        setClasses(previousClasses);
       },
     });
   };
@@ -186,9 +225,10 @@ export default function SettingsClasses() {
           <ClassificationListManager
             title="Employment Types"
             itemLabel="Employment Type"
-            description="Categorize how individuals are engaged with the organization (e.g., Permanent, Probationary, Contract, Consultant)."
+            description="How individuals are engaged with the organization."
             icon={Briefcase}
             items={types}
+            usageCounts={typeCounts}
             onSave={handleSaveTypes}
             isSaving={updateTypesMutation.isPending}
             defaultItems={DEFAULT_EMPLOYMENT_TYPES}
@@ -200,9 +240,10 @@ export default function SettingsClasses() {
           <ClassificationListManager
             title="Employment Classes"
             itemLabel="Employment Class"
-            description="Establish seniority ranks and workforce tiers (e.g., Intern, Team Member, Manager, Senior Manager, Executive Manager)."
+            description="Seniority ranks, management rights, and leave approval authority."
             icon={Layers}
             items={classes}
+            usageCounts={classCounts}
             hasPermissions={true}
             onSave={handleSaveClasses}
             isSaving={updateClassesMutation.isPending}

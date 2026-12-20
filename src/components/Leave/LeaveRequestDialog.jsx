@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -45,6 +46,7 @@ export default function LeaveRequestDialog({
     hasNoticePeriod,
     noticeDays,
     minAllowedDate,
+    asOfDate,
     addSelectedDate,
     removeSelectedDate,
     handleDocUpload,
@@ -148,6 +150,9 @@ export default function LeaveRequestDialog({
       <DialogContent className="max-w-xl shadow-xl rounded-2xl border-slate-100 max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{editingLeave ? "Edit" : "Create"} Leave Request</DialogTitle>
+          <DialogDescription className="sr-only">
+            Create or edit an employee leave request.
+          </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="pt-4 space-y-4">
@@ -193,6 +198,7 @@ export default function LeaveRequestDialog({
               <LeaveBalanceIndicator
                 allocatedDays={employeeAllocatedDays}
                 selectedBalance={selectedBalance}
+                asOfDate={asOfDate}
               />
             )}
 
@@ -212,41 +218,21 @@ export default function LeaveRequestDialog({
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="isHalfDayDialog"
-                checked={formData.isHalfDay}
-                onChange={(e) => {
-                  const isHalf = e.target.checked;
-                  const newEnd = isHalf && !formData.useMultipleDates ? formData.start_date : formData.end_date;
-                  const tDays = formData.useMultipleDates
-                    ? formData.selectedDates.length * (isHalf ? 0.5 : 1)
-                    : calculateWorkingDays(formData.start_date, newEnd, publicHolidays) * (isHalf ? 0.5 : 1);
-                  setFormData({ ...formData, isHalfDay: isHalf, end_date: newEnd, total_days: tDays });
-                }}
-                className="rounded border-slate-300"
-              />
-              <Label htmlFor="isHalfDayDialog">Half-Day</Label>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="useMultipleDatesDialog"
-                checked={formData.useMultipleDates}
-                onChange={(e) => {
-                  const useMultiple = e.target.checked;
-                  const tDays = useMultiple
-                    ? formData.selectedDates.length * (formData.isHalfDay ? 0.5 : 1)
-                    : calculateWorkingDays(formData.start_date, formData.end_date, publicHolidays) * (formData.isHalfDay ? 0.5 : 1);
-                  setFormData({ ...formData, useMultipleDates: useMultiple, total_days: tDays });
-                }}
-                className="rounded border-slate-300"
-              />
-              <Label htmlFor="useMultipleDatesDialog">Multiple Dates</Label>
-            </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="useMultipleDatesDialog"
+              checked={formData.useMultipleDates}
+              onChange={(e) => {
+                const useMultiple = e.target.checked;
+                const tDays = useMultiple
+                  ? formData.selectedDates.length
+                  : calculateWorkingDays(formData.start_date, formData.end_date, publicHolidays);
+                setFormData({ ...formData, isHalfDay: false, useMultipleDates: useMultiple, total_days: tDays });
+              }}
+              className="rounded border-slate-300"
+            />
+            <Label htmlFor="useMultipleDatesDialog">Multiple Dates</Label>
           </div>
 
           {!formData.useMultipleDates ? (
