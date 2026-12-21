@@ -9,12 +9,23 @@ import {
   COMPLETION_RULES,
   COMPLETION_RULE_LABELS,
 } from "@/constants/onboardingTaskTypes";
+import CompanyLibraryAssetSelector from "./CompanyLibraryAssetSelector";
 
 const FIELD_LABEL = "text-xs font-medium text-slate-700";
 const CONTROL =
   "h-10 text-sm bg-white border-slate-200 rounded-lg px-3.5 focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5 placeholder:text-slate-400 transition-colors w-full";
 
-export default function TaskInputFieldConfig({ task, onChange }) {
+export default function TaskInputFieldConfig({
+  task,
+  onChange,
+  isUploadingTemplate = false,
+  onTemplateUpload,
+  onRemoveTemplate,
+}) {
+  const isAttachmentType =
+    task.taskType === TASK_INPUT_TYPES.FILE_UPLOAD ||
+    task.taskType === TASK_INPUT_TYPES.DOCUMENT_SIGNING;
+
   return (
     <div className="pt-5 border-t border-slate-100 space-y-5">
       <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
@@ -46,8 +57,6 @@ export default function TaskInputFieldConfig({ task, onChange }) {
               <SelectItem value={TASK_INPUT_TYPES.INPUT}>Text</SelectItem>
               <SelectItem value={TASK_INPUT_TYPES.MULTI_SELECT}>Multiple Choice</SelectItem>
               <SelectItem value={TASK_INPUT_TYPES.FILE_UPLOAD}>Attachment</SelectItem>
-              <SelectItem value={TASK_INPUT_TYPES.DOCUMENT_SIGNING}>Template Download & Upload</SelectItem>
-              <SelectItem value={TASK_INPUT_TYPES.ASSET_CONFIRMATION}>Assigned Asset Confirmation</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -111,6 +120,30 @@ export default function TaskInputFieldConfig({ task, onChange }) {
             />
             <span className="text-xs font-medium text-slate-700">Allow multiple selections</span>
           </label>
+        </div>
+      )}
+
+      {/* Optional Document Template (only for Attachment tasks) */}
+      {isAttachmentType && (
+        <div className="p-3.5 bg-slate-50/70 rounded-xl border border-slate-200/80">
+          <CompanyLibraryAssetSelector
+            selectedAssetId={task.companyAssetId}
+            templateName={task.templateName}
+            templateUrl={task.templateUrl}
+            onSelectAsset={(asset) => {
+              onChange("templateName", asset.name);
+              onChange("templateUrl", asset.fileUrl);
+              onChange("companyAssetId", asset.id);
+            }}
+            onClearAsset={() => {
+              onChange("templateName", "");
+              onChange("templateUrl", "");
+              onChange("companyAssetId", null);
+              onRemoveTemplate?.();
+            }}
+            isUploadingTemplate={isUploadingTemplate}
+            onTemplateUpload={onTemplateUpload}
+          />
         </div>
       )}
 

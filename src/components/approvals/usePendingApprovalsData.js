@@ -291,7 +291,7 @@ export function usePendingApprovalsData() {
   const pendingTasksReviews = allEmployees.filter(e => {
     // Show any employee who has completed onboarding tasks awaiting HR review/approval
     return e.onboardingTasks?.some(t => 
-      (t.isCompleted || ['completed', 'done', 'DONE', 'COMPLETED'].includes(t.status)) &&
+      (t.isCompleted || ['completed', 'done', 'DONE', 'COMPLETED', 'review', 'REVIEW'].includes(t.status)) &&
       t.status !== 'approved' &&
       !t.isApproved
     );

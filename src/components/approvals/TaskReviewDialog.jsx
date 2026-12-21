@@ -12,6 +12,8 @@ import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { CheckCircle2, Loader2, Paperclip, Calendar, MessageSquare, ExternalLink } from 'lucide-react';
 import { toTitleCase } from '@/lib/utils';
+import { collectTaskSubmissions } from '@/components/task-manager/TaskDetailEvidence';
+import { SINGLE_INPUT_SUBTYPES } from '@/constants/onboardingTaskTypes';
 import { safeDate } from './ApprovalsUIComponents';
 
 export default function TaskReviewDialog({
@@ -109,7 +111,34 @@ export default function TaskReviewDialog({
             {completedTasks.map((task) => {
               const taskId = String(task.id || task._id);
               const isChecked = selectedTaskIds.includes(taskId);
-              const attachments = Array.isArray(task.attachmentUrls) ? task.attachmentUrls : [];
+              const uploadedFiles = collectTaskSubmissions(task);
+              const responseVal = task.responseValue;
+              const isMultiResponse = Array.isArray(responseVal) && responseVal.length > 0;
+              const hasScalarResponse =
+                !Array.isArray(responseVal) &&
+                responseVal !== undefined &&
+                responseVal !== null &&
+                String(responseVal).trim() !== '' &&
+                !uploadedFiles.some((f) => String(f.fileName) === String(responseVal));
+              const isDateResponse =
+                hasScalarResponse &&
+                task.inputConfig?.subType === SINGLE_INPUT_SUBTYPES.DATE;
+              const formattedScalarResponse = isDateResponse
+                ? (() => {
+                    const parsed = safeDate(responseVal);
+                    return parsed && parsed !== 'Invalid Date' ? parsed : String(responseVal);
+                  })()
+                : String(responseVal ?? '');
+              const fieldLabel =
+                task.inputConfig?.label ||
+                (isMultiResponse
+                  ? 'Selected Choices'
+                  : isDateResponse
+                  ? 'Submitted Date'
+                  : 'Response');
+              const showAcknowledged =
+                !isMultiResponse && !hasScalarResponse && uploadedFiles.length === 0;
+              const taskNote = task.submissionComments || task.notes;
 
               return (
                 <div
@@ -146,29 +175,70 @@ export default function TaskReviewDialog({
                       </p>
                     )}
 
+                    {/* Submitted Text / Number / Date Response */}
+                    {hasScalarResponse && (
+                      <div className="p-2.5 bg-white rounded-lg border border-slate-200/80 space-y-0.5">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
+                          {fieldLabel}
+                        </span>
+                        <p className="text-xs font-medium text-slate-900 whitespace-pre-wrap">
+                          {formattedScalarResponse}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Submitted Multiple Choice Response */}
+                    {isMultiResponse && (
+                      <div className="p-2.5 bg-white rounded-lg border border-slate-200/80 space-y-1.5">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
+                          {fieldLabel}
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {responseVal.map((choice, idx) => (
+                            <span
+                              key={`${choice}-${idx}`}
+                              className="px-2 py-0.5 text-[11px] font-medium rounded-md bg-slate-100 text-slate-800 border border-slate-200/70"
+                            >
+                              {String(choice)}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Pure Checkbox / Acknowledgment */}
+                    {showAcknowledged && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
+                        <CheckCircle2 className="w-3 h-3" />
+                        Acknowledged
+                      </span>
+                    )}
+
                     {/* Completion notes */}
-                    {task.notes && (
+                    {taskNote && (
                       <div className="flex items-start gap-1.5 p-2 bg-white rounded-lg border border-slate-100 text-xs text-slate-600 shadow-2xs">
                         <MessageSquare className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                        <p className="italic">{task.notes}</p>
+                        <p className="italic">{taskNote}</p>
                       </div>
                     )}
 
                     {/* Attachments / Uploaded proofs */}
-                    {attachments.length > 0 && (
+                    {uploadedFiles.length > 0 && (
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                        {attachments.map((url, i) => (
+                        {uploadedFiles.map((file, i) => (
                           <a
-                            key={i}
-                            href={url}
+                            key={file.fileUrl || i}
+                            href={file.fileUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-700 bg-indigo-50/80 hover:bg-indigo-100 px-2.5 py-0.5 rounded-full border border-indigo-200/60 transition-colors"
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-700 bg-indigo-50/80 hover:bg-indigo-100 px-2.5 py-0.5 rounded-full border border-indigo-200/60 transition-colors max-w-full"
                           >
-                            <Paperclip className="w-3 h-3 text-indigo-500" />
-                            <span>Attachment {attachments.length > 1 ? `#${i + 1}` : ''}</span>
-                            <ExternalLink className="w-2.5 h-2.5 opacity-60" />
+                            <Paperclip className="w-3 h-3 text-indigo-500 shrink-0" />
+                            <span className="truncate max-w-[200px]">
+                              {file.fileName || (uploadedFiles.length > 1 ? `Attachment #${i + 1}` : 'Attachment')}
+                            </span>
+                            <ExternalLink className="w-2.5 h-2.5 opacity-60 shrink-0" />
                           </a>
                         ))}
                       </div>

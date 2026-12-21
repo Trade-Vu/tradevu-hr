@@ -111,7 +111,29 @@ export function useTemplateForm({ initialData, onSubmit, orgData }) {
   const [newDocument, setNewDocument] = useState("");
 
   const handleTaskFieldChange = (field, value) => {
-    setNewTask((prev) => ({ ...prev, [field]: value }));
+    setNewTask((prev) => {
+      if (field === "taskType") {
+        const isAttachment =
+          value === TASK_INPUT_TYPES.FILE_UPLOAD ||
+          value === TASK_INPUT_TYPES.DOCUMENT_SIGNING;
+        if (!isAttachment) {
+          return {
+            ...prev,
+            taskType: value,
+            templateUrl: "",
+            templateName: "",
+            companyAssetId: null,
+            isUploadRequired: false,
+          };
+        }
+        return {
+          ...prev,
+          taskType: value,
+          isUploadRequired: true,
+        };
+      }
+      return { ...prev, [field]: value };
+    });
   };
 
   const handleOpenCreateTask = () => {
@@ -130,7 +152,12 @@ export function useTemplateForm({ initialData, onSubmit, orgData }) {
       description: taskToEdit.description || "",
       deadline_days: taskToEdit.deadline_days || 7,
       category: taskToEdit.category || "General",
-      taskType: taskToEdit.taskType || TASK_INPUT_TYPES.CHECKBOX,
+      taskType:
+        taskToEdit.taskType === TASK_INPUT_TYPES.DOCUMENT_SIGNING
+          ? TASK_INPUT_TYPES.FILE_UPLOAD
+          : taskToEdit.taskType === TASK_INPUT_TYPES.ASSET_CONFIRMATION
+          ? TASK_INPUT_TYPES.CHECKBOX
+          : taskToEdit.taskType || TASK_INPUT_TYPES.CHECKBOX,
       assignedRole: taskToEdit.assignedRole || TASK_OWNER_ROLES.EMPLOYEE,
       completionRule: taskToEdit.completionRule || COMPLETION_RULES.AUTO_ON_SUBMIT,
       inputSubType:
@@ -218,6 +245,10 @@ export function useTemplateForm({ initialData, onSubmit, orgData }) {
       };
     }
 
+    const isAttachmentType =
+      newTask.taskType === TASK_INPUT_TYPES.FILE_UPLOAD ||
+      newTask.taskType === TASK_INPUT_TYPES.DOCUMENT_SIGNING;
+
     const taskToSave = {
       title: newTask.title.trim(),
       description: newTask.description.trim(),
@@ -227,14 +258,10 @@ export function useTemplateForm({ initialData, onSubmit, orgData }) {
       assignedRole: TASK_OWNER_ROLES.EMPLOYEE,
       completionRule: newTask.completionRule,
       inputConfig,
-      templateUrl: newTask.templateUrl || "",
-      templateName: newTask.templateName || "",
-      companyAssetId: newTask.companyAssetId || null,
-      isUploadRequired: Boolean(
-        newTask.taskType === TASK_INPUT_TYPES.FILE_UPLOAD ||
-          newTask.taskType === TASK_INPUT_TYPES.DOCUMENT_SIGNING ||
-          Boolean(newTask.templateUrl)
-      ),
+      templateUrl: isAttachmentType ? newTask.templateUrl || "" : "",
+      templateName: isAttachmentType ? newTask.templateName || "" : "",
+      companyAssetId: isAttachmentType ? newTask.companyAssetId || null : null,
+      isUploadRequired: Boolean(isAttachmentType),
     };
 
     if (editingTaskIndex !== null) {

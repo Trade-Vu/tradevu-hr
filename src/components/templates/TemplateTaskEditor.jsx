@@ -11,7 +11,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import CompanyLibraryAssetSelector from "./CompanyLibraryAssetSelector";
 import TaskInputFieldConfig from "./TaskInputFieldConfig";
 
 const FIELD_LABEL = "text-xs font-medium text-slate-700";
@@ -51,30 +50,6 @@ export default function TemplateTaskEditor({
           </DialogHeader>
 
           <div className="p-6 overflow-y-auto space-y-5 bg-white flex-1">
-            {/* Document Template selector at the top */}
-            <div className="p-3.5 bg-slate-50/70 rounded-xl border border-slate-200/80">
-              <CompanyLibraryAssetSelector
-                selectedAssetId={newTask.companyAssetId}
-                templateName={newTask.templateName}
-                templateUrl={newTask.templateUrl}
-                onSelectAsset={(asset) => {
-                  onChange("templateName", asset.name);
-                  onChange("templateUrl", asset.fileUrl);
-                  onChange("companyAssetId", asset.id);
-                  onChange("isUploadRequired", true);
-                }}
-                onClearAsset={() => {
-                  onChange("templateName", "");
-                  onChange("templateUrl", "");
-                  onChange("companyAssetId", null);
-                  onChange("isUploadRequired", false);
-                  onRemoveTemplate();
-                }}
-                isUploadingTemplate={isUploadingTemplate}
-                onTemplateUpload={onTemplateUpload}
-              />
-            </div>
-
             {/* Title & Due Days */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1.5 sm:col-span-2">
@@ -122,8 +97,14 @@ export default function TemplateTaskEditor({
               />
             </div>
 
-            {/* Field Label / Field Type & Completion */}
-            <TaskInputFieldConfig task={newTask} onChange={onChange} />
+            {/* Field Label / Field Type, Optional Template (for Attachment) & Completion */}
+            <TaskInputFieldConfig
+              task={newTask}
+              onChange={onChange}
+              isUploadingTemplate={isUploadingTemplate}
+              onTemplateUpload={onTemplateUpload}
+              onRemoveTemplate={onRemoveTemplate}
+            />
           </div>
 
           <DialogFooter className="px-6 py-4 border-t border-slate-100 bg-white shrink-0 flex items-center justify-end gap-2.5">

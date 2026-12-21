@@ -88,7 +88,7 @@ export default function UnifiedReviewsTab({
   }
 
   const isCompletedTask = (t) =>
-    Boolean(t.isCompleted || ['completed', 'done', 'DONE', 'COMPLETED'].includes(t.status));
+    Boolean(t.isCompleted || ['completed', 'done', 'DONE', 'COMPLETED', 'review', 'REVIEW'].includes(t.status));
 
   const selectedTaskEmp = pendingTasksReviews.find((e) => (e.id || e._id) === taskReviewEmpId);
   const activeTasksForSelectedEmp = selectedTaskEmp

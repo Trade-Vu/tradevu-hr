@@ -201,9 +201,6 @@ export default function AddTaskDialog({ open, onClose, onSubmit, isSubmitting })
                     <SelectItem value={TASK_INPUT_TYPES.FILE_UPLOAD}>
                       {TASK_INPUT_TYPE_LABELS[TASK_INPUT_TYPES.FILE_UPLOAD]}
                     </SelectItem>
-                    <SelectItem value={TASK_INPUT_TYPES.DOCUMENT_SIGNING}>
-                      {TASK_INPUT_TYPE_LABELS[TASK_INPUT_TYPES.DOCUMENT_SIGNING]}
-                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
