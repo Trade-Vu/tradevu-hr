@@ -271,6 +271,7 @@ export function useTaskManager({ user, selectedTask, setSelectedTask }) {
     mutationFn: async ({
       task,
       newStatus,
+      status,
       newPriority,
       responseValue,
       attachmentUrls,
@@ -282,9 +283,12 @@ export function useTaskManager({ user, selectedTask, setSelectedTask }) {
       submissionComments,
       notes,
     }) => {
-      const canonicalStatus = newStatus ? normalizeTaskStatus(newStatus) : normalizeTaskStatus(task.status);
+      const requestedStatus = newStatus ?? status;
+      const canonicalStatus = requestedStatus
+        ? normalizeTaskStatus(requestedStatus)
+        : normalizeTaskStatus(task.status);
       const payload = {};
-      if (newStatus || responseValue !== undefined || attachmentUrls !== undefined || submissions !== undefined) {
+      if (requestedStatus || responseValue !== undefined || attachmentUrls !== undefined || submissions !== undefined) {
         payload.status = canonicalStatus;
       }
       if (newPriority) payload.priority = newPriority;
@@ -307,6 +311,7 @@ export function useTaskManager({ user, selectedTask, setSelectedTask }) {
     onMutate: async ({
       task,
       newStatus,
+      status,
       newPriority,
       responseValue,
       attachmentUrls,
@@ -314,7 +319,8 @@ export function useTaskManager({ user, selectedTask, setSelectedTask }) {
       submissionFileUrl,
       submissionFileName,
     }) => {
-      const canonicalStatus = newStatus ? normalizeTaskStatus(newStatus) : undefined;
+      const requestedStatus = newStatus ?? status;
+      const canonicalStatus = requestedStatus ? normalizeTaskStatus(requestedStatus) : undefined;
       const queryKey = task.is_onboarding ? ["onboarding-tasks"] : ["project-tasks"];
       await queryClient.cancelQueries({ queryKey });
       const previousData = queryClient.getQueryData(queryKey);

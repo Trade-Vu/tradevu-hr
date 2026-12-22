@@ -89,7 +89,13 @@ export default function TaskInputFieldConfig({
           <div className="space-y-1.5">
             <Label className={FIELD_LABEL}>Placeholder</Label>
             <Input
-              placeholder="e.g. Jane Doe"
+              placeholder={
+                task.inputSubType === SINGLE_INPUT_SUBTYPES.NUMBER
+                  ? "e.g. 42"
+                  : task.inputSubType === SINGLE_INPUT_SUBTYPES.DATE
+                  ? "e.g. Select a date"
+                  : "e.g. Jane Doe"
+              }
               value={task.inputPlaceholder}
               onChange={(e) => onChange("inputPlaceholder", e.target.value)}
               className="h-9 text-sm bg-white border-slate-200 rounded-lg"

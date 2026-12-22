@@ -1,8 +1,9 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ExternalLink, FileText, Layers } from "lucide-react";
+import { Eye, FileText, Layers } from "lucide-react";
+import DocumentPreviewDialog from "@/components/documents/DocumentPreviewDialog";
 import { TASK_STATUSES, TASK_STATUS_CONFIG, normalizeTaskStatus } from "@/constants/taskStatus";
 import { TASK_INPUT_TYPES, SINGLE_INPUT_SUBTYPES, COMPLETION_RULES } from "@/constants/onboardingTaskTypes";
 import { priorityConfig } from "./taskManager.utils.jsx";
@@ -22,6 +23,11 @@ export default function TaskDetailSheet({
   canChangePriority = false,
 }) {
   const uploadedFiles = useMemo(() => collectTaskSubmissions(selectedTask), [selectedTask]);
+  const [previewTemplate, setPreviewTemplate] = useState(null);
+
+  useEffect(() => {
+    setPreviewTemplate(null);
+  }, [selectedTask]);
 
   if (!selectedTask) return null;
 
@@ -47,8 +53,23 @@ export default function TaskDetailSheet({
     selectedTask.is_onboarding &&
     taskType === TASK_INPUT_TYPES.MULTI_SELECT &&
     multiSelectOptions.length > 0;
+  const needsCheckbox = Boolean(
+    selectedTask.is_onboarding &&
+      (taskType === TASK_INPUT_TYPES.CHECKBOX ||
+        taskType === TASK_INPUT_TYPES.ASSET_CONFIRMATION)
+  );
+  const canSubmit = Boolean(canEdit && isTaskOwner);
+  const isTaskCompleted =
+    currentStatus === TASK_STATUSES.DONE || Boolean(selectedTask.isCompleted);
 
-  const inputLabel = config.label || config.fieldLabel || "Required Information";
+  const inputLabel =
+    config.label ||
+    config.fieldLabel ||
+    (needsUpload
+      ? "Required Document Upload"
+      : needsCheckbox
+      ? selectedTask.title
+      : "Required Information");
   const inputPlaceholder = config.placeholder || "Enter your response...";
   const inputSubType = config.subType || SINGLE_INPUT_SUBTYPES.TEXT;
   const nextSubmitStatus =
@@ -135,15 +156,21 @@ export default function TaskDetailSheet({
                     <p className="text-[11px] text-slate-500">Download &amp; complete before uploading</p>
                   </div>
                 </div>
-                <a
-                  href={selectedTask.templateUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-100 shrink-0"
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPreviewTemplate({
+                      fileUrl: selectedTask.templateUrl,
+                      fileName: selectedTask.templateName || "Reference Document",
+                      title: selectedTask.templateName || "Reference Document",
+                      category: "Reference Template",
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-100 shrink-0 cursor-pointer transition-colors"
                 >
-                  <span>Open</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
+                  <Eye className="w-3 h-3" />
+                  <span>Preview</span>
+                </button>
               </div>
             )}
 
@@ -151,9 +178,12 @@ export default function TaskDetailSheet({
               selectedTask={selectedTask}
               currentUser={currentUser}
               canEdit={canEdit}
+              canSubmit={canSubmit}
               needsUpload={needsUpload}
               needsInput={needsInput}
               needsMultiSelect={needsMultiSelect}
+              needsCheckbox={needsCheckbox}
+              isTaskCompleted={isTaskCompleted}
               multiSelectOptions={multiSelectOptions}
               inputLabel={inputLabel}
               inputPlaceholder={inputPlaceholder}
@@ -189,6 +219,12 @@ export default function TaskDetailSheet({
           </Button>
         </div>
       </SheetContent>
+
+      <DocumentPreviewDialog
+        document={previewTemplate}
+        open={Boolean(previewTemplate)}
+        onClose={() => setPreviewTemplate(null)}
+      />
     </Sheet>
   );
 }

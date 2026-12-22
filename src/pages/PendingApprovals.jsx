@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { UserCircle, CalendarRange, Building2, AlertCircle, Receipt, Banknote } from 'lucide-react';
+import { UserCircle, CalendarRange, Building2, AlertCircle, Receipt, Banknote, Search, X } from 'lucide-react';
 import { extractErrorMessage, getRefId } from '@/lib/utils';
 import UnifiedProfileReviewDialog from '@/components/UnifiedProfileReviewDialog';
 import LeaveActionDialog from '@/components/Leave/LeaveActionDialog';
@@ -24,6 +24,30 @@ function TabCount({ count }) {
   );
 }
 
+function ScopeToggle({ value, onChange }) {
+  const options = [
+    { key: false, label: 'All pending' },
+    { key: true, label: 'Actionable by me' },
+  ];
+  return (
+    <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100/90 border border-slate-200/70" role="group" aria-label="Leave scope">
+      {options.map((opt) => (
+        <button
+          key={opt.label}
+          type="button"
+          aria-pressed={value === opt.key}
+          onClick={() => onChange(opt.key)}
+          className={`h-7 px-3 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+            value === opt.key ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function PendingApprovals() {
   const [selectedUnifiedEmployeeId, setSelectedUnifiedEmployeeId] = useState(null);
   const [leaveConfirmState, setLeaveConfirmState] = useState(null);
@@ -32,6 +56,9 @@ export default function PendingApprovals() {
   const [offboardForm, setOffboardForm] = useState({ type: 'RESIGNATION', exitDate: '', reason: '' });
 
   const data = usePendingApprovalsData();
+  const [activeTab, setActiveTab] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [actionableOnly, setActionableOnly] = useState(false);
 
   if (data.error) {
     return (
@@ -44,6 +71,7 @@ export default function PendingApprovals() {
 
   const canSeePayrollTab = data.isSuperAdmin || data.isFinanceAdmin || data.isHrAdmin;
   const canApprovePayroll = data.isSuperAdmin || data.isFinanceAdmin;
+  const currentTab = activeTab || (!data.isAdmin ? 'leaves' : 'unified');
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8 font-sans text-slate-900">
@@ -77,8 +105,9 @@ export default function PendingApprovals() {
       </header>
 
       {/* Tabs */}
-      <Tabs defaultValue={!data.isAdmin ? 'leaves' : 'unified'} className="space-y-6">
-        <TabsList className="bg-slate-100/90 p-1 rounded-xl h-auto inline-flex flex-wrap border border-slate-200/70">
+      <Tabs value={currentTab} onValueChange={setActiveTab} className="space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <TabsList className="bg-slate-100/90 p-1 rounded-xl h-auto inline-flex flex-wrap border border-slate-200/70 self-start">
           {(data.isAdmin || data.isManager) && (
             <TabsTrigger value="unified" className={TAB_TRIGGER_CLASS}>
               <UserCircle className="w-3.5 h-3.5" />
@@ -118,6 +147,32 @@ export default function PendingApprovals() {
           )}
         </TabsList>
 
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            {currentTab === 'leaves' && <ScopeToggle value={actionableOnly} onChange={setActionableOnly} />}
+            <div className="relative w-full sm:w-72">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search by employee or department..."
+                aria-label="Search approvals"
+                className="w-full h-9 pl-8 pr-8 text-xs rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 [&::-webkit-search-cancel-button]:hidden"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
         {(data.isAdmin || data.isManager) && (
           <TabsContent value="unified" className="mt-0 focus-visible:outline-none">
             <UnifiedReviewsTab
@@ -142,6 +197,9 @@ export default function PendingApprovals() {
               }}
               approveCompletedTasks={data.approveCompletedTasks}
               isApprovingTasks={data.isApprovingTasks}
+              onReturnTask={data.returnTask}
+              isReturningTask={data.isReturningTask}
+              searchQuery={searchQuery}
               approveProbationSetup={data.approveProbationSetup}
               isApprovingProbationSetup={data.isApprovingProbationSetup}
               approveProbationEnd={data.approveProbationEnd}
@@ -158,9 +216,12 @@ export default function PendingApprovals() {
             loading={data.loading}
             pendingLeaves={data.pendingLeaves}
             getEmployeeName={data.getEmployeeName}
+            getEmployeeDept={data.getEmployeeDept}
             onLeaveAction={setLeaveConfirmState}
             isApprovingLeave={data.isApprovingLeave}
             leaveAppVars={data.leaveAppVars}
+            searchQuery={searchQuery}
+            actionableOnly={actionableOnly}
           />
         </TabsContent>
 
@@ -172,6 +233,7 @@ export default function PendingApprovals() {
             isApproving={data.isApprovingExpense}
             isRejecting={data.isRejectingExpense}
             canReview={data.isAdmin}
+            searchQuery={searchQuery}
           />
         </TabsContent>
 
@@ -191,6 +253,7 @@ export default function PendingApprovals() {
             isAdmin={data.isAdmin}
             onApproveDepartment={(id) => data.approveDepartmentMutation.mutate(id)}
             isApprovingDepartment={data.approveDepartmentMutation.isPending}
+            searchQuery={searchQuery}
           />
         </TabsContent>
       </Tabs>

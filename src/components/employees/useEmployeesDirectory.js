@@ -81,12 +81,16 @@ export function useEmployeesDirectory({
 
   const { data: departments = [] } = useDepartments();
 
-  const invalidateDirectory = () => {
+  const invalidateDirectory = async () => {
     queryClient.invalidateQueries({ queryKey: ["employees"] });
     queryClient.invalidateQueries({ queryKey: ["paginatedEmployees"] });
     queryClient.invalidateQueries({ queryKey: ["allEmployees"] });
     queryClient.invalidateQueries({ queryKey: ["employeeStats"] });
     queryKeys.tasks.invalidateAll(queryClient);
+    await Promise.all([
+      queryClient.refetchQueries({ queryKey: ["paginatedEmployees"], type: "all" }),
+      queryClient.refetchQueries({ queryKey: ["employeeStats"], type: "all" }),
+    ]);
   };
 
   const createEmployeeMutation = useMutation({
@@ -112,8 +116,8 @@ export function useEmployeesDirectory({
         frontendUrl: window.location.origin,
       });
     },
-    onSuccess: () => {
-      invalidateDirectory();
+    onSuccess: async () => {
+      await invalidateDirectory();
       queryClient.invalidateQueries({ queryKey: queryKeys.assets.all });
       queryClient.invalidateQueries({ queryKey: ["documents"] });
       toast.success("Employee created and invitation email sent!");

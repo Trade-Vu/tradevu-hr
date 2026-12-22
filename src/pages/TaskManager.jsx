@@ -197,7 +197,13 @@ export default function TaskManager() {
         onClose={() => setSelectedTask(null)}
         onUpdateStatus={(task, newStatus) => updateTaskMutation.mutate({ task, newStatus })}
         onUpdatePriority={(task, newPriority) => updateTaskMutation.mutate({ task, newPriority })}
-        onSubmitTask={(task, payload) => updateTaskMutation.mutate({ task, ...payload })}
+        onSubmitTask={(task, payload) =>
+          updateTaskMutation.mutate({
+            task,
+            ...payload,
+            newStatus: payload?.newStatus ?? payload?.status,
+          })
+        }
         currentUser={user}
         canChangePriority={canChangePriority}
       />

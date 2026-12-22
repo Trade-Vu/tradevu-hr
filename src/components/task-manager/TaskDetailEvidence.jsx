@@ -1,5 +1,6 @@
-import React from "react";
-import { CheckCircle2, ExternalLink, FileText } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { CheckCircle2, Eye, FileText } from "lucide-react";
+import DocumentPreviewDialog from "@/components/documents/DocumentPreviewDialog";
 
 export function collectTaskSubmissions(task) {
   const seen = new Set();
@@ -17,6 +18,7 @@ export function collectTaskSubmissions(task) {
       pushFile({
         fileName: sub.fileName || `Document #${idx + 1}`,
         fileUrl: sub.fileUrl,
+        fileType: sub.fileType || sub.mimeType || undefined,
         uploadedBy: sub.uploadedBy || task.employeeName || task.assigned_to || "Employee",
         uploadedAt: sub.uploadedAt || task.submittedAt || null,
       })
@@ -27,6 +29,7 @@ export function collectTaskSubmissions(task) {
     pushFile({
       fileName: task.submissionFileName || "Submitted Document",
       fileUrl: task.submissionFileUrl,
+      fileType: task.submissionFileType || task.submissionMimeType || undefined,
       uploadedBy: task.employeeName || task.assigned_to || "Employee",
       uploadedAt: task.submittedAt || null,
     });
@@ -47,6 +50,20 @@ export function collectTaskSubmissions(task) {
 }
 
 export default function TaskDetailEvidence({ selectedTask, uploadedFiles = [] }) {
+  const [previewIndex, setPreviewIndex] = useState(null);
+
+  const previewDocs = useMemo(
+    () =>
+      uploadedFiles.map((sub, idx) => ({
+        fileUrl: sub.fileUrl,
+        fileName: sub.fileName || `Attachment #${idx + 1}`,
+        fileType: sub.fileType || sub.mimeType,
+        title: sub.fileName || `Attachment #${idx + 1}`,
+        category: "Task Submission",
+      })),
+    [uploadedFiles]
+  );
+
   const responseMatchesUploadedFile =
     selectedTask.responseValue &&
     uploadedFiles.some((f) => String(f.fileName) === String(selectedTask.responseValue));
@@ -102,19 +119,25 @@ export default function TaskDetailEvidence({ selectedTask, uploadedFiles = [] })
                   </p>
                 </div>
               </div>
-              <a
-                href={sub.fileUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-slate-200 font-semibold text-slate-700 hover:text-blue-600 shrink-0"
+              <button
+                type="button"
+                onClick={() => setPreviewIndex(i)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-slate-200 font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900 shrink-0 cursor-pointer transition-colors"
               >
-                <span>View</span>
-                <ExternalLink className="w-3 h-3" />
-              </a>
+                <Eye className="w-3 h-3" />
+                <span>Preview</span>
+              </button>
             </div>
           ))}
         </div>
       )}
+
+      <DocumentPreviewDialog
+        documents={previewDocs}
+        activeIndex={previewIndex}
+        onClose={() => setPreviewIndex(null)}
+        onNavigate={setPreviewIndex}
+      />
 
       {hasNotes && (
         <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl">
